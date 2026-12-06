@@ -15,7 +15,14 @@ export default function Hr(){
   const [jd,setJd]=useState(''),[rs,setRs]=useState(''),[res,setRes]=useState([]),[st,setSt]=useState('');
   const add=(t,n)=>setRs(p=>(p?p+'\n---\n':'')+n+'\n'+t.replace(/\n-{3,}(?=\n|$)/g,'\n'));
   const [go,setGo]=useState(0),[pv,setPv]=useState(null),[orig,setOrig]=useState(null),sort=useSort(),files=useRef(new Map());
-  const [flt,setFlt]=useState('all'),[best,setBest]=useState(false),[q,setQ]=useState(''),[ov,setOv]=useState({}),[ocrSt,setOcrSt]=useState(''),[busy,setBusy]=useState(false);
+  const [flt,setFlt]=useState('all'),[best,setBest]=useState(false),[q,setQ]=useState(''),[ov,setOv]=useState({}),[ocrSt,setOcrSt]=useState(''),[busy,setBusy]=useState(false),[sel,setSel]=useState(()=>new Set());
+  const blocks=useMemo(()=>rs.split(/\n-{3,}\n/).map(b=>b.trim()).filter(Boolean),[rs]);
+  useEffect(()=>{setSel(s=>{const n=new Set([...s].filter(i=>i<blocks.length));return n.size===s.size?s:n})},[blocks.length]);
+  const delBlocks=idxs=>{const gone=blocks.filter((_,i)=>idxs.includes(i)),keep=blocks.filter((_,i)=>!idxs.includes(i));
+    gone.forEach(b=>{const n=b.split('\n')[0].trim();files.current.delete(n);setOv(o=>{if(!o[n])return o;const c={...o};delete c[n];return c})});
+    const nrs=keep.join('\n---\n');setRs(nrs);setSel(new Set());setPv(null);setOcrSt('');
+    if(nrs.trim())run(jd,nrs);else setRes([]);
+    setSt(`Deleted ${gone.length} resume${gone.length>1?'s':''}.`)};
   const meta=()=>Object.fromEntries([...files.current].map(([k,v])=>[k,v.meta||{}]));
   const run=(j,r)=>{const x=screen(j,r,meta());setRes(x);return x};
   const upload=async e=>{const fs=[...e.target.files];e.target.value='';let ok=0,low=0;const bad=[],warn=[];setBusy(true);setSt('Reading '+fs.length+' file(s)...');
@@ -72,7 +79,14 @@ export default function Hr(){
     <label style={{marginTop:14}}>Upload resumes (PDF, Word .docx, .txt or .md, several at once)</label><input type="file" accept=".txt,.md,.pdf,.docx" multiple onChange={upload} disabled={busy}/>{st&&<div className="note" role="status">{st}</div>}
     {scanned.length>0&&<div className="note" role="status" style={{borderColor:'var(--warnline)'}}><b>{scanned.length} scanned or low-text PDF{scanned.length>1?'s':''}:</b> {scanned.map(r=>r.name).join(', ')}. They are not scored as zero-skill, they go to Human review. <button className="g" style={{margin:'6px 0 0'}} disabled={busy} onClick={doOcr}>Run OCR in my browser (first 6 pages each)</button><div style={{marginTop:4}}>The first run downloads the OCR reader and English language file (a few MB). The resume pages are not uploaded anywhere.</div></div>}
     {ocrSt&&<div className="note" role="status">{ocrSt}</div>}
-    <p className="note">Sample resumes are fictional and optional. Everything happens in your browser: files, text and OCR are not uploaded and no AI is used. Every PDF page is read (text PDFs read in column order; scanned pages are flagged). Scoring is rules-based: it matches skills and their synonyms against the job description and checks whether each skill is shown in a project or role or only listed.</p></div>
+    <p className="note">Sample resumes are fictional and optional. Everything happens in your browser: files, text and OCR are not uploaded and no AI is used. Every PDF page is read (text PDFs read in column order; scanned pages are flagged). Scoring is rules-based: it matches skills and their synonyms against the job description and checks whether each skill is shown in a project or role or only listed.</p>
+  {blocks.length>0&&<div className="hrmgr"><div className="hrmgr-h">
+    <label className="chk"><input type="checkbox" aria-label="Select all resumes" checked={sel.size===blocks.length} onChange={e=>setSel(e.target.checked?new Set(blocks.map((_,i)=>i)):new Set())}/> All</label>
+    <span className="note" style={{border:0,padding:0,margin:0,flex:1}}>{blocks.length} resume{blocks.length>1?'s':''} loaded{sel.size?`, ${sel.size} selected`:''}</span>
+    <button className="g" style={{margin:0}} disabled={!sel.size||busy} onClick={()=>delBlocks([...sel].sort((a,b)=>a-b))}>Delete selected</button></div>
+  <ul className="hrlist">{blocks.map((b,i)=>{const nm=b.split('\n')[0].trim(),f=files.current.get(nm);
+    return <li key={i}><label className="chk" style={{flex:1,minWidth:0}}><input type="checkbox" aria-label={'Select resume '+nm} checked={sel.has(i)} onChange={e=>{const s=new Set(sel);e.target.checked?s.add(i):s.delete(i);setSel(s)}}/><span className="nm">{nm}</span>{f&&<span className="pill g">{f.kind}</span>}</label>
+    <button className="g" style={{margin:0,padding:'2px 10px'}} aria-label={'Delete resume '+nm} disabled={busy} onClick={()=>delBlocks([i])}>Delete</button></li>})}</ul></div>}</div>
   <div>{res.length>0&&<><div className="kpis"><span className="kpib static"><Kpi v={res.length} l="screened"/></span>{kb('Shortlist','best fit / shortlist',c('Shortlist'))}{kb('Human review','need a human',c('Human review'))}{kb('MR','maybe / reject',mrN)}</div>
     {res.dups&&res.dups.length>0&&<div className="note" role="status" style={{margin:'0 0 10px',borderColor:'var(--warnline)'}}><b>{res.dups.length} duplicate{res.dups.length>1?'s':''} left out so nobody is screened twice:</b> {res.dups.map(d=>`${d.name} (${d.why}, same as ${d.of})`).join('; ')}.</div>}
     {top.length>0&&<div className="card bestfit" style={{marginBottom:12}}><b>Best fit summary</b> <span className="note" style={{border:0,padding:0}}>top {top.length} for this role, each reason with the exact words from the resume</span>

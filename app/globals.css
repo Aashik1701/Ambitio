@@ -185,3 +185,11 @@ tbody tr:hover{background:rgba(148,160,181,.07)}
 .chips{margin:6px 0;font-size:12.5px}.chip{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;margin:2px 4px 2px 0;border:1px solid var(--line)}.chip.ok{border-color:#3fae7a;color:#3fae7a}.chip.wk{border-color:var(--acc);color:var(--acc)}.chip.no{border-color:#e0675a;color:#e0675a}
 mark.hl-d{background:rgba(63,174,122,.28);color:inherit;border-radius:3px;padding:0 1px}mark.hl-l{background:rgba(242,165,42,.3);color:inherit;border-radius:3px;padding:0 1px}mark.hl-m{background:rgba(86,150,230,.3);color:inherit;border-radius:3px;padding:0 1px}.pv-t.hl{max-height:340px;overflow:auto}
 @media(max-width:800px){.hrgrid{grid-template-columns:1fr}.sbar{grid-template-columns:100px 1fr 50px}.card table.hrt thead{display:none}.card table.hrt tbody{display:block}}
+/* HR resume manager */
+.hrmgr{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:10px}
+.hrmgr-h{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.hrlist{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto}
+.hrlist li{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
+.chk{display:flex;gap:8px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)}
+.chk .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chk input{accent-color:var(--acc);width:15px;height:15px;margin:0;flex:none}

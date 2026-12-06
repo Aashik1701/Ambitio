@@ -33,12 +33,12 @@ export default function Profile({go,onSignOut,onSignIn}){
     {err&&<div className="note" role="alert" style={{borderColor:'var(--warn)',color:'var(--warn)',marginBottom:12}}>{err}</div>}{msg&&<div className="note" role="status" style={{marginBottom:12}}>{msg}</div>}
     <div className="pgrid">
       <div className="card"><h3 className="ph">Account</h3>
-        <dl className="kv"><dt>Email</dt><dd>{sess.email}</dd><dt>Created</dt><dd>{d?when(d.created_at):'...'}</dd><dt>Last sign-in</dt><dd>{d?when(d.last_sign_in_at):'...'}</dd><dt>Storage used</dt><dd>{d?`${mb(used)} of 150 MB`:'...'}</dd><dt>Theme</dt><dd><ThemeToggle/></dd></dl>
-        {d&&<div className="bg" style={{margin:'8px 0 4px'}} aria-hidden><div className="bar" style={{width:Math.min(100,used/157286400*100)+'%'}}/></div>}
+        <dl className="kv"><dt>Email</dt><dd>{sess.email}</dd><dt>Created</dt><dd>{d?when(d.created_at):'...'}</dd><dt>Last sign-in</dt><dd>{d?when(d.last_sign_in_at):'...'}</dd><dt>Storage used</dt><dd>{d?`${mb(used)} of 500 MB`:'...'}</dd><dt>Theme</dt><dd><ThemeToggle/></dd></dl>
+        {d&&<div className="bg" style={{margin:'8px 0 4px'}} aria-hidden><div className="bar" style={{width:Math.min(100,used/524288000*100)+'%'}}/></div>}
         <div className="note">AI: Marketing, Sales and Finance can send typed text, column names or computed totals to an AI service to word the answer. Rows and cell values never leave your device or your stored file. HR uses no AI.</div>
         <button className="g" onClick={()=>onSignOut(false)}>Log out</button></div>
       <div className="card"><h3 className="ph">Stored files ({d?d.files.length:0})</h3>
-        <div className="note" style={{marginTop:0}}>Files you upload in Finance while signed in are stored privately in your own account until you delete them. Only you can open them. Limits: 50 MB per file, 150 MB per account.</div>
+        <div className="note" style={{marginTop:0}}>Files you upload in Finance while signed in are stored privately in your own account until you delete them. Only you can open them. Up to 500 MB per account. Big files are kept in parts of 40 MB and put back together when you open them.</div>
         {prog&&<progress style={{width:'100%',marginTop:8}} max={prog.total||1} value={prog.loaded||0} aria-label="Opening file"/>}
         {d&&(d.files.length?<table><tbody>{d.files.map(f=><tr key={f.id}><td>{f.name}<br/><small style={{color:'var(--mute)'}}>{when(f.created_at)}</small></td><td>{mb(Number(f.size_bytes))}</td><td style={{whiteSpace:'nowrap'}}><button className="g" disabled={!!busy} onClick={()=>openFile(f)}>Open</button><Danger label="Delete" what={`Delete ${f.name}? This removes the stored file for good.`} busy={busy==='f'+f.id} onGo={()=>delFile(f)}/></td></tr>)}</tbody></table>:<div className="note">No stored files yet.</div>)}</div>
       <div className="card"><h3 className="ph">Saved runs ({d?d.runs.length:0})</h3>

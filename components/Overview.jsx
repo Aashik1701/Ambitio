@@ -25,10 +25,10 @@ export default function Overview({go}){
   <div className="grid" style={{gridTemplateColumns:'1fr 1fr'}}>
     <div className="card"><b>Saved runs</b><div className="note" style={{marginTop:6}}>{h.mode==='supabase'?'Stored in your Supabase account. Only you can see them.':'Stored in this browser only (guest mode). Sign in to keep them in your account.'}</div>
       {msg&&<div className="note" style={{marginTop:6}}>{msg}</div>}
-      {h.runs.length?<table><tbody>{h.runs.map(r=>(<tr key={r.id}><td><span className="pill g">{r.tab}</span></td><td>{r.title}<br/><small style={{color:'#888'}}>{r.summary}</small></td><td style={{whiteSpace:'nowrap'}}><small>{new Date(r.created_at).toLocaleString()}</small><br/>{r.has_inputs&&<a href="#" onClick={e=>{e.preventDefault();open(r)}}>Open</a>}{r.has_inputs&&' · '}<a href="#" onClick={e=>{e.preventDefault();del(r)}}>Delete</a></td></tr>))}</tbody></table>:<p style={{color:'#888'}}>Nothing saved yet. Use "Save this run" inside a tab.</p>}</div>
+      {h.runs.length?<table><tbody>{h.runs.map(r=>(<tr key={r.id}><td><span className="pill g">{r.tab}</span></td><td>{r.title}<br/><small style={{color:'var(--mute)'}}>{r.summary}</small></td><td style={{whiteSpace:'nowrap'}}><small>{new Date(r.created_at).toLocaleString()}</small><br/>{r.has_inputs&&<a href="#" onClick={e=>{e.preventDefault();open(r)}}>Open</a>}{r.has_inputs&&' · '}<a href="#" onClick={e=>{e.preventDefault();del(r)}}>Delete</a></td></tr>))}</tbody></table>:<p style={{color:'var(--mute)'}}>Nothing saved yet. Use "Save this run" inside a tab.</p>}</div>
     <div className="card"><b>System status</b>{health?<table><tbody>
       <tr><td>App</td><td><span className="pill">ok</span></td></tr>
       <tr><td>Database</td><td><span className={'pill '+(health.db==='connected'?'':'g')}>{health.db}</span></td></tr>
-      <tr><td>AI polish</td><td><span className={'pill '+(health.ai?'':'g')}>{health.ai?'on':'off (rules only)'}</span></td></tr></tbody></table>:<p style={{color:'#888'}}>Checking...</p>}
+      <tr><td>AI polish</td><td><span className={'pill '+(health.ai?'':'g')}>{health.ai?'on':'off (rules only)'}</span></td></tr></tbody></table>:<p style={{color:'var(--mute)'}}>Checking...</p>}
       <p className="note">Everything works without the database and AI. They add saved history and rewritten text.</p></div></div></>);
 }

@@ -32,8 +32,8 @@ export default function Sales(){
     <div className="card scroll"><AiBox ai={ai}/>
     {rows.length?<table><thead><tr><th>#</th><th>Lead</th><th>Stage</th><th>Score</th><th>Priority</th><th>Draft follow-up</th></tr></thead><tbody>
       {rows.slice(0,60).map((o,i)=>(<tr key={i}>
-        <td>{i+1}</td><td>{o.name}<br/><small style={{color:'#888'}}>{[o.country,o.days!=null&&o.days+'d ago'].filter(Boolean).join(' · ')}</small></td><td>{o.stage}</td><td><b>{o.score}</b></td>
-        <td><span className={'pill '+(o.pri==='Nurture'?'g':o.pri==='Call today'?'':'w')}>{o.pri}</span></td><td className="msg">{o.msg}</td></tr>))}</tbody></table>:<span style={{color:bad?'#a8561b':'#888'}}>{bad||'Load the sample or add your leads, check the column mapping, then Rank.'}</span>}
+        <td>{i+1}</td><td>{o.name}<br/><small style={{color:'var(--mute)'}}>{[o.country,o.days!=null&&o.days+'d ago'].filter(Boolean).join(' · ')}</small></td><td>{o.stage}</td><td><b>{o.score}</b></td>
+        <td><span className={'pill '+(o.pri==='Nurture'?'g':o.pri==='Call today'?'':'w')}>{o.pri}</span></td><td className="msg">{o.msg}</td></tr>))}</tbody></table>:<span style={{color:bad?'var(--warn)':'var(--mute)'}}>{bad||'Load the sample or add your leads, check the column mapping, then Rank.'}</span>}
     </div>
     {rows.length>0&&<button className="g" onClick={()=>downloadCsv('call-list.csv',[['rank','name','country','stage','score','priority','draft'],...rows.map((o,i)=>[i+1,o.name,o.country,o.stage,o.score,o.pri,o.msg])])}>Export all {rows.length} as CSV</button>}
     {rows.length>0&&<SaveBtn tab="sales" build={()=>({payload:{text,tpl,map:m.map},title:`Ranked ${rows.length} leads`,summary:`${c('Call today')} call today, ${c('Message this week')} this week, ${c('Nurture')} nurture`})}/>}

@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useState,useEffect} from 'react';
 export function useAi(){
   const [busy,setBusy]=useState(false),[out,setOut]=useState(null);
   async function run(task,input){
@@ -12,10 +12,19 @@ export function useAi(){
 }
 export const Kpi=({v,l})=>(<div className="kpi"><b>{v}</b><span>{l}</span></div>);
 export function readFiles(e,cb){[...e.target.files].forEach(f=>{const r=new FileReader();r.onload=()=>cb(r.result,f.name);r.readAsText(f)})}
-export const AiBox=({ai})=>ai.out?(<div className="ai" style={ai.out.ok?{}:{background:'#faf3ea',borderColor:'#ecd5bd'}}>{ai.out.text}</div>):null;
+export const AiBox=({ai})=>ai.out?(<div className="ai" style={ai.out.ok?{}:{background:'var(--warnbg)',borderColor:'var(--warnline)'}}>{ai.out.text}</div>):null;
 import {saveRun} from '../lib/history';
 export function SaveBtn({tab,build,disabled}){
   const [msg,setMsg]=useState('');
   return(<><button className="g" disabled={disabled} onClick={async()=>{const r=await saveRun({tab,...build()});setMsg((r.mode==='supabase'?'Saved to your account.':'Saved in this browser (guest mode).')+(r.inputs?' Your inputs are saved too, so you can reopen it from Overview.':r.big?' Inputs were too large to store, only the summary was saved.':''))}}>Save this run</button>{msg&&<div className="note">{msg}</div>}</>);
 }
-export const AiNote=({what})=>(<div className="note" style={{background:'#faf3ea',borderColor:'#ecd5bd'}}><b>Before you click:</b> this sends {what} to Google Gemini (free tier). Google may use free-tier inputs to improve its products, and people may review them. AI can add details that are not true, so read the result before using it. Do not include confidential or personal data. Uploaded files and table rows are never sent. Everything else on this page runs in your browser.</div>);
+export const AiNote=({what})=>(<div className="note" style={{background:'var(--warnbg)',borderColor:'var(--warnline)'}}><b>Before you click:</b> this sends {what} to Google Gemini (free tier). Google may use free-tier inputs to improve its products, and people may review them. AI can add details that are not true, so read the result before using it. Do not include confidential or personal data. Uploaded files and table rows are never sent. Everything else on this page runs in your browser.</div>);
+
+export function ThemeToggle({floating}){
+  const [m,setM]=useState('auto');
+  useEffect(()=>{setM(localStorage.getItem('ops-theme')||'auto')},[]);
+  const next={auto:'light',light:'dark',dark:'auto'};
+  function go(){const n=next[m];setM(n);if(n==='auto'){localStorage.removeItem('ops-theme');document.documentElement.removeAttribute('data-theme')}else{localStorage.setItem('ops-theme',n);document.documentElement.setAttribute('data-theme',n)}}
+  const label={auto:'Theme: match device',light:'Theme: light',dark:'Theme: dark'}[m];
+  return(<button className="themebtn" style={floating?{position:'fixed',top:12,right:12,margin:0,background:'var(--card)',zIndex:10}:undefined} onClick={go} aria-label={label+'. Tap to change.'}>{label}</button>);
+}

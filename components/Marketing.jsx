@@ -23,7 +23,7 @@ export default function Marketing(){
     <button className="g" disabled={!rows.length||ai.busy} onClick={()=>ai.run('marketing',brief+'\nIdeas:\n'+rows.map((r,i)=>`${i+1}. ${r.idea}`).join('\n'))}>{ai.busy?'Working...':'Sharpen with AI'}</button>
     <SaveBtn tab="marketing" disabled={!rows.length} build={()=>({payload:{b,g,p},title:`30 ideas: ${b.biz||'brand'} on ${p}`,summary:`${b.audience}; goal: ${g}`.slice(0,400)})}/>
     <AiNote what="the brief you typed above and the 30 generated ideas"/>
-    {err&&<div style={{color:'#a8561b',marginTop:8,fontSize:13}}>{err}</div>}
+    {err&&<div style={{color:'var(--warn)',marginTop:8,fontSize:13}}>{err}</div>}
     <p className="note">The 30 ideas are filled from a template bank using your brief, so they are structured but generic, not written by AI. "Sharpen with AI" rewrites the hooks for your brand when an AI key is configured.</p></div>
-  <div className="card scroll"><AiBox ai={ai}/>{rows.length?rows.map((r,i)=>(<div className="idea" key={i}><b>{i+1}. {r.idea}</b><br/><small>{r.slot} · {p} · {r.pillar} · {r.format} · CTA: {r.cta}</small></div>)):<span style={{color:'#888'}}>Fill in the brief and press generate.</span>}</div></div></>);
+  <div className="card scroll"><AiBox ai={ai}/>{rows.length?rows.map((r,i)=>(<div className="idea" key={i}><b>{i+1}. {r.idea}</b><br/><small>{r.slot} · {p} · {r.pillar} · {r.format} · CTA: {r.cta}</small></div>)):<span style={{color:'var(--mute)'}}>Fill in the brief and press generate.</span>}</div></div></>);
 }

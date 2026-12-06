@@ -38,5 +38,5 @@ export default function Finance(){
     <div className="card" style={{marginTop:14}}><b>Needs a look</b><table><thead><tr><th>Date</th><th>Category</th><th>Vendor</th><th>Amount</th><th>Flag</th></tr></thead><tbody>
       {s.outliers.map((x,i)=><tr key={'o'+i}><td>{x.d}</td><td>{x.c}</td><td>{x.v}</td><td>{inr(x.a)}</td><td><span className="pill w">Outlier</span></td></tr>)}
       {s.dups.map((x,i)=><tr key={'d'+i}><td>{x.d}</td><td>{x.c}</td><td>{x.v}</td><td>{inr(x.a)}</td><td><span className="pill w">Duplicate</span></td></tr>)}</tbody></table></div></>}
-  {!s&&!bad&&<div className="card" style={{color:'#888'}}>Load the sample, then summarise.</div>}</div></div></>);
+  {!s&&!bad&&<div className="card" style={{color:'var(--mute)'}}>Load the sample, then summarise.</div>}</div></div></>);
 }

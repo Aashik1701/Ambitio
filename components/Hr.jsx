@@ -32,6 +32,6 @@ export default function Hr(){
     {res.length?<table><thead><tr><th>Candidate</th><th>Score</th><th>Decision</th><th>Why</th></tr></thead><tbody>
       {res.map((r,i)=>(<tr key={i}>
         <td><b>{r.name}</b></td><td><b>{r.s}</b></td><td><span className={'pill '+(r.dec==='Shortlist'?'':r.dec==='Human review'?'w':'g')}>{r.dec}</span></td>
-        <td className="msg">Matches {r.m.length}/{r.must} {r.auto?'skills found in the job description':'must-haves'}{r.m.length?` (${r.m.join(', ')})`:''}. {r.mi.length?`Missing: ${r.mi.join(', ')}. `:''}{r.proj?'Shows a built project. ':'No project evidence. '}{r.flag&&<><br/><b style={{color:'#a8561b'}}>{r.flag}</b></>}</td></tr>))}</tbody></table>:<span style={{color:'#888'}}>Load the sample, then screen.</span>}
+        <td className="msg">Matches {r.m.length}/{r.must} {r.auto?'skills found in the job description':'must-haves'}{r.m.length?` (${r.m.join(', ')})`:''}. {r.mi.length?`Missing: ${r.mi.join(', ')}. `:''}{r.proj?'Shows a built project. ':'No project evidence. '}{r.flag&&<><br/><b style={{color:'var(--warn)'}}>{r.flag}</b></>}</td></tr>))}</tbody></table>:<span style={{color:'var(--mute)'}}>Load the sample, then screen.</span>}
     </div></div></div></>);
 }

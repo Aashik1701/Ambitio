@@ -1,6 +1,7 @@
 'use client';
 import {useState} from 'react';
 import {authCall,setSession} from '../lib/history';
+import {ThemeToggle} from './Ui';
 export default function AuthGate({available,onGuest}){
   const [mode,setMode]=useState('login'),[email,setEmail]=useState(''),[pw,setPw]=useState(''),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[info,setInfo]=useState('');
   const submit=async e=>{e.preventDefault();setBusy(true);setErr('');setInfo('');
@@ -9,18 +10,18 @@ export default function AuthGate({available,onGuest}){
       else if(j.confirm)setInfo(j.message);else setErr(j.error||'Something went wrong')}
     catch{setErr('Could not reach the server.')}
     setBusy(false)};
-  return(<div style={{minHeight:'100vh',display:'grid',placeItems:'center',padding:20}}>
-    <div className="card" style={{width:380,maxWidth:'100%'}}>
+  return(<div style={{minHeight:'100vh',display:'grid',placeItems:'center',padding:20}}><ThemeToggle floating/>
+    <div className="card" style={{width:'min(380px,100%)'}}>
       <div className="brand" style={{padding:0,fontSize:20}}>Ops Desk</div>
       <div className="sub" style={{padding:'0 0 14px'}}>Four small tools for Ambitio: marketing, sales, HR, finance.</div>
       <button className="p" style={{width:'100%',marginTop:0,padding:'11px 13px'}} onClick={()=>onGuest(false)}>Continue as guest</button>
       <div className="note" style={{marginTop:8}}>No sign-up needed. Everything works. Saved runs stay in this browser.</div>
-      {available&&<><div style={{display:'flex',alignItems:'center',gap:10,margin:'16px 0',color:'#999',fontSize:12}}><div style={{flex:1,height:1,background:'var(--line)'}}/>or {mode==='login'?'sign in':'create an account'}<div style={{flex:1,height:1,background:'var(--line)'}}/></div>
+      {available&&<><div style={{display:'flex',alignItems:'center',gap:10,margin:'16px 0',color:'var(--mute)',fontSize:12}}><div style={{flex:1,height:1,background:'var(--line)'}}/>or {mode==='login'?'sign in':'create an account'}<div style={{flex:1,height:1,background:'var(--line)'}}/></div>
       <form onSubmit={submit}>
         <label>Email</label><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email"/>
         <label>Password</label><input type="password" required minLength={6} value={pw} onChange={e=>setPw(e.target.value)} autoComplete={mode==='login'?'current-password':'new-password'}/>
-        {err&&<div style={{color:'#a8561b',marginTop:10,fontSize:13}}>{err}</div>}
-        {info&&<div style={{color:'#1f4d3a',marginTop:10,fontSize:13}}>{info}</div>}
+        {err&&<div style={{color:'var(--warn)',marginTop:10,fontSize:13}}>{err}</div>}
+        {info&&<div style={{color:'var(--acc)',marginTop:10,fontSize:13}}>{info}</div>}
         <button className="g" style={{width:'100%',marginTop:12}} disabled={busy}>{busy?'Please wait...':mode==='login'?'Sign in':'Create account'}</button>
       </form>
       <div className="note" style={{marginTop:10}}>{mode==='login'?<>New here? <a href="#" onClick={e=>{e.preventDefault();setMode('signup');setErr('')}}>Create an account</a></>:<>Have an account? <a href="#" onClick={e=>{e.preventDefault();setMode('login');setErr('')}}>Sign in</a></>}. Signed-in runs are private to you and stored in Supabase.</div></>}

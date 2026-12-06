@@ -22,7 +22,7 @@ export default function Finance(){
   return(<><h2>Finance: spreadsheet summary</h2>
   <p className="lead">Turn a buried spreadsheet into a one-page readout: totals, categories, trend, outliers and duplicates.</p>
   <div className="grid"><div className="card">
-    <label>Ledger CSV (any columns, first line = headers)</label><textarea value={text} onChange={e=>setText(e.target.value)}/>
+    <label>Ledger CSV (any columns, first line = headers)</label><textarea value={text} placeholder={"date,category,vendor,amount\n2026-11-09,Software,AWS,12000"} onChange={e=>setText(e.target.value)}/>
     <MapPicker fields={FIELDS} m={m}/>
     <button className="p" onClick={()=>{const t=sampleLedger();setText(t);run(t,{date:0,category:1,vendor:2,amount:3,status:4})}}>Load sample ledger</button>
     <button className="g" onClick={()=>run(text)}>Summarise</button>

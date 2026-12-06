@@ -19,7 +19,7 @@ export default function Sales(){
   <p className="lead">Leads ranked by stage, recency, budget fit and engagement, each with a draft follow-up. Nothing is sent.</p>
   <div className="grid"><div className="card">
     <label>Leads CSV (any columns, first line = headers)</label>
-    <textarea value={text} onChange={e=>setText(e.target.value)}/>
+    <textarea value={text} placeholder={"name,stage,days_since_contact,budget\nAsha Rao,Proposal,3,50000"} onChange={e=>setText(e.target.value)}/>
     <MapPicker fields={FIELDS} m={m}/>
     <label style={{marginTop:10}}>Follow-up template ({'{first_name} {opener} {topic} {next_step}'})</label><input value={tpl} onChange={e=>setTpl(e.target.value)}/>
     <button className="g" disabled={ai.busy||!tpl.trim()} onClick={()=>ai.run('sales','Template: '+tpl)}>{ai.busy?'Working...':'Improve template with AI'}</button>

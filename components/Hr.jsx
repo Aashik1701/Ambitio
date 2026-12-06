@@ -19,10 +19,10 @@ export default function Hr(){
   return(<><h2>HR: resume screening</h2>
   <p className="lead">Scores resumes against the job description, explains each score, and sends unclear cases to a human instead of guessing.</p>
   <div className="grid"><div className="card">
-    <label>Job description</label><textarea style={{minHeight:130}} value={jd} onChange={e=>setJd(e.target.value)}/>
-    <label>Resumes (separate with a line of ---)</label><textarea style={{minHeight:130}} value={rs} onChange={e=>setRs(e.target.value)}/>
+    <label>Job description</label><textarea style={{minHeight:130}} value={jd} placeholder={"Paste the job description. Add a line like: Must have: Python, SQL"} onChange={e=>setJd(e.target.value)}/>
+    <label>Resumes (separate with a line of ---)</label><textarea style={{minHeight:130}} value={rs} placeholder={"Paste resumes here, one after another, separated by a line of ---. Or use Upload below."} onChange={e=>setRs(e.target.value)}/>
     <button className="p" onClick={()=>{setJd(SAMPLE_JD);setRs(SAMPLE_RESUMES);run(SAMPLE_JD,SAMPLE_RESUMES)}}>Load sample (12 resumes)</button>
-    <button className="g" onClick={()=>run(jd,rs)}>Screen</button>
+    <button className="g" onClick={()=>{if(!jd.trim()||!rs.trim()){setSt("Add a job description and at least one resume first, or load the sample.");return}setSt("");run(jd,rs)}}>Screen</button>
     {res.length>0&&<button className="g" onClick={()=>downloadCsv('screening.csv',[['rank','candidate','score','decision','matched','missing','flag'],...res.map((r,i)=>[i+1,r.name,r.s,r.dec,r.m.join('; '),r.mi.join('; '),r.flag||''])])}>Export CSV</button>}
     <SaveBtn tab="hr" disabled={!res.length} build={()=>({payload:{jd,rs},title:`Screened ${res.length} resumes`,summary:`${c('Shortlist')} shortlist, ${c('Human review')} human review, ${c('Maybe')+c('Reject for this role')} maybe/reject`})}/>
     <label style={{marginTop:14}}>Upload resumes (PDF or .txt, several at once)</label><input type="file" accept=".txt,.pdf" multiple onChange={upload}/>{st&&<div className="note">{st}</div>}

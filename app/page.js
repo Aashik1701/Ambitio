@@ -20,8 +20,8 @@ export default function Page(){
   if(gate==='gate')return <AuthGate available={avail} onGuest={(signedIn)=>{if(!signedIn)sessionStorage.setItem('ops-guest','1');setSess(getSession());setGate('app')}}/>;
   const Cur=TABS.find(x=>x[0]===t)[3];
   return(<div className="shell"><aside><div className="brand">Ops Desk</div><div className="sub">for Ambitio</div><ThemeToggle/>
-    <div className="navb">{TABS.map(([k,n,s])=>(<button key={k} className={t===k?'on':''} onClick={()=>pick(k)}>{n}<small>{s}</small></button>))}</div>
+    <nav className="navb" aria-label="Tools">{TABS.map(([k,n,s])=>(<button key={k} aria-current={t===k?'page':undefined} className={t===k?'on':''} onClick={()=>pick(k)}>{n}<small>{s}</small></button>))}</nav>
     <div className="mode" style={{marginBottom:10}}>{sess?<>Signed in as<br/><b>{sess.email}</b><br/><a href="#" onClick={e=>{e.preventDefault();setSession(null);sessionStorage.removeItem('ops-guest');setGate('gate')}}>Sign out</a></>:<>Guest mode<br/><a href="#" onClick={e=>{e.preventDefault();sessionStorage.removeItem('ops-guest');setGate('gate')}}>Sign in or create account</a></>}</div>
     <div className="mode"><span className={'dot'+(ai?' on':'')}/>{ai?'AI polish: on':'AI polish: off (rules only)'}</div></aside>
-    <main key={t}><Cur go={pick}/></main></div>);
+    <main id="main" key={t}><Cur go={pick}/></main></div>);
 }

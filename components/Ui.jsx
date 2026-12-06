@@ -36,7 +36,7 @@ export function ThemeToggle({floating}){
   useEffect(()=>{setM(localStorage.getItem('ops-theme')||'auto')},[]);
   const next={auto:'light',light:'dark',dark:'auto'};
   function go(){const n=next[m];setM(n);if(n==='auto'){localStorage.removeItem('ops-theme');document.documentElement.removeAttribute('data-theme')}else{localStorage.setItem('ops-theme',n);document.documentElement.setAttribute('data-theme',n)}}
-  const label={auto:'Theme: match device',light:'Theme: light',dark:'Theme: dark'}[m];
+  const label={auto:'Theme: dark (default)',light:'Theme: light',dark:'Theme: dark'}[m];
   return(<button className="themebtn" style={floating?{position:'fixed',top:12,right:12,margin:0,background:'var(--card)',zIndex:10}:undefined} onClick={go} aria-label={label+'. Tap to change.'}>{label}</button>);
 }
 // Sortable column header: a real button, so keyboard and screen readers work. Click again to reverse, third click restores the ranked order.

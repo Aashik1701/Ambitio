@@ -18,6 +18,7 @@ export default function Overview({go}){
     setD({ideas:generateIdeas(EXAMPLE_BRIEF,GOALS[0]).length,calls:L.filter(x=>x.pri==='Call today').length,leads:L.length,short:R.filter(x=>x.dec==='Shortlist').length,human:R.filter(x=>x.dec==='Human review').length,res:R.length,tot:F.tot,flags:F.outliers.length+F.dups.length})};
   return(<><h2>Overview</h2>
   <p className="lead">Four teams, four tools. Run all four on sample data in one click, or open a tab and use your own files.</p>
+  <div className="note" style={{marginTop:0,marginBottom:12}}><b>Try it in a minute:</b> 1. Press the button below to run all four tools on made-up data. 2. Open a tab and press Load sample. 3. Replace the sample with your own file or text.</div>
   <button className="p" style={{marginTop:0}} onClick={load}>Run all four on sample data</button>
   <div className="kpis" style={{marginTop:16}}>
     <Kpi v={d?d.ideas:'-'} l="content ideas (marketing)"/><Kpi v={d?`${d.calls} of ${d.leads}`:'-'} l="leads to call today (sales)"/>

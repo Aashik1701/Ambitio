@@ -28,7 +28,7 @@ export default function Hr(){
     <label style={{marginTop:14}}>Upload resumes (PDF or .txt, several at once)</label><input type="file" accept=".txt,.pdf" multiple onChange={upload}/>{st&&<div className="note">{st}</div>}
     <p className="note">Sample resumes are fictional. PDFs are read in your browser (nothing uploaded), text PDFs only, first 8 pages; scanned images are flagged, not read. Scoring is keyword and synonym matching against the job description, not AI.</p></div>
   <div>{res.length>0&&<div className="kpis"><Kpi v={res.length} l="screened"/><Kpi v={c('Shortlist')} l="shortlist"/><Kpi v={c('Human review')} l="need a human"/><Kpi v={c('Maybe')+c('Reject for this role')} l="maybe / reject"/></div>}
-    <div className="card scroll">
+    <div className="note" style={{margin:"0 0 10px"}}><b>Decisions:</b> Shortlist = score 65 or more. Maybe = 45 to 64. Reject for this role = under 45. Human review = a person should read it: a borderline score, an unreadable or very short resume, a keyword list with no projects, or interest with no evidence. These are suggestions, not final decisions.</div><div className="card scroll">
     {res.length?<table><thead><tr><th>Candidate</th><th>Score</th><th>Decision</th><th>Why</th></tr></thead><tbody>
       {res.map((r,i)=>(<tr key={i}>
         <td><b>{r.name}</b></td><td><b>{r.s}</b></td><td><span className={'pill '+(r.dec==='Shortlist'?'':r.dec==='Human review'?'w':'g')}>{r.dec}</span></td>

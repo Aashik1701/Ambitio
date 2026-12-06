@@ -15,6 +15,8 @@ export default function Page(){
     const s=getSession();setSess(s);setGate(s||sessionStorage.getItem('ops-guest')?'app':'gate');
     fetch('/api/auth').then(r=>r.json()).then(j=>setAvail(j.available)).catch(()=>{});
     const f=()=>setSess(getSession());window.addEventListener('ops-session',f);return()=>window.removeEventListener('ops-session',f)},[]);
+  useEffect(()=>{if(gate!=='app')return;let n=0;const fix=()=>document.querySelectorAll('main label:not([for])').forEach(l=>{const c=l.nextElementSibling;if(c&&/^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName)){if(!c.id)c.id='f'+(++n)+Math.random().toString(36).slice(2,6);l.htmlFor=c.id}});
+    fix();const m=new MutationObserver(fix);const el=document.querySelector('main');if(el)m.observe(el,{childList:true,subtree:true});return()=>m.disconnect()},[gate,t]);
   const pick=k=>{setT(k);history.replaceState(null,'','#'+k);window.scrollTo(0,0)};
   if(gate==='loading')return null;
   if(gate==='gate')return <AuthGate available={avail} onGuest={(signedIn)=>{if(!signedIn)sessionStorage.setItem('ops-guest','1');setSess(getSession());setGate('app')}}/>;

@@ -28,3 +28,8 @@ export function ThemeToggle({floating}){
   const label={auto:'Theme: match device',light:'Theme: light',dark:'Theme: dark'}[m];
   return(<button className="themebtn" style={floating?{position:'fixed',top:12,right:12,margin:0,background:'var(--card)',zIndex:10}:undefined} onClick={go} aria-label={label+'. Tap to change.'}>{label}</button>);
 }
+// Sortable column header: a real button, so keyboard and screen readers work. Click again to reverse, third click restores the ranked order.
+export function useSort(){const [s,setS]=useState(null);
+  const th=(key,label)=>{const on=s&&s.k===key;return(<th aria-sort={on?(s.d>0?'ascending':'descending'):'none'}><button type="button" className="sortb" onClick={()=>setS(p=>!p||p.k!==key?{k:key,d:1}:p.d===1?{k:key,d:-1}:null)}>{label}{on?(s.d>0?' ▲':' ▼'):''}</button></th>)};
+  const apply=(rows,get)=>{if(!s)return rows;const g=get[s.k];return [...rows].sort((a,b)=>{const x=g(a),y=g(b);return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:'base'}))*s.d})};
+  return{th,apply}}

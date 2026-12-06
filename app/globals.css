@@ -203,3 +203,15 @@ details>summary::-webkit-details-marker{display:none}
 details>summary:before{content:'+ ';color:var(--acc)}
 details[open]>summary:before{content:'- '}
 @media(max-width:800px){.card table.slt thead{display:none}.card table.slt tbody{display:block}}
+/* Marketing studio */
+.mkweek{font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--mute);text-transform:uppercase;margin:14px 0 8px}.mkweek span{font-weight:400;text-transform:none}
+.mkcard{border:1px solid var(--bord);border-radius:10px;padding:10px 12px;margin:0 0 8px;background:var(--bg2)}
+.mkcard-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mkcard-top b{font-size:13px}
+.mkcard-idea{font-size:13px;line-height:1.5;margin-top:4px}
+.pill.asbtn{cursor:pointer;border:1px solid transparent}.pill.asbtn:hover{border-color:var(--acc)}.pill.asbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mkhook{border:1px solid var(--bord);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px;line-height:1.5}
+.pstudio{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:18px;align-items:start}
+.ps-ctl label{margin-top:8px}
+.ps-view{display:flex;flex-direction:column;align-items:center;min-width:0}
+.ps-canvas{max-width:100%;max-height:70vh;width:auto;height:auto;border-radius:8px;border:1px solid var(--bord);box-shadow:0 8px 30px rgba(0,0,0,.35)}
+@media(max-width:860px){.pstudio{grid-template-columns:1fr}}

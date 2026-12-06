@@ -15,7 +15,7 @@ export default function Hr(){
   const upload=async e=>{const fs=[...e.target.files];e.target.value='';let ok=0,empty=0;const bad=[];setSt('Reading '+fs.length+' file(s)...');
     for(const f of fs){let n=f.name.replace(/\.(txt|md|pdf|docx)$/i,'').replace(/[_]+/g,' ').trim();if(n.length>60)n=n.slice(0,57)+'...';const base=n;let q=2;while(files.current.has(n))n=base+' ('+q++ +')';try{
       let t;if(/\.pdf$/i.test(f.name))t=await pdfText(f);else if(/\.docx$/i.test(f.name))t=await docxText(f);else if(/\.(txt|md)$/i.test(f.name))t=await readText(f);else throw new Error(/\.doc$/i.test(f.name)?'old .doc, save as .docx or PDF':'unsupported type');
-      if(t.trim())ok++;else empty++;files.current.set(n,{file:f,name:f.name,kind:/\.pdf$/i.test(f.name)?'pdf':'text'});add(t,n)}catch(x){bad.push(f.name+' ('+(x.message||'could not open')+')')}}
+      if(t.trim())ok++;else empty++;files.current.set(n,{file:f,name:f.name,kind:/\.pdf$/i.test(f.name)?'pdf':/\.docx$/i.test(f.name)?'docx':'text'});add(t,n)}catch(x){bad.push(f.name+' ('+(x.message||'could not open')+')')}}
     setSt(`Read ${ok} file(s).`+(empty?` ${empty} had no readable text (scanned PDF?), added so you can see them flagged.`:'')+(bad.length?` Could not open: ${bad.join('; ')}.`:'')+(ok+empty&&jd.trim()?' Screening them now.':' Add the job description if you have not, then press Screen.'));
     if(ok+empty&&jd.trim())setGo(g=>g+1)};
   useEffect(()=>{if(go&&rs.trim())run(jd,rs)},[go]);

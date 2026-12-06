@@ -18,7 +18,7 @@ export function SaveBtn({tab,build,disabled}){
   const [msg,setMsg]=useState('');
   return(<><button className="g" disabled={disabled} onClick={async()=>{const r=await saveRun({tab,...build()});setMsg((r.mode==='supabase'?'Saved to your account.':'Saved in this browser (guest mode).')+(r.inputs?' Your inputs are saved too, so you can reopen it from Overview.':r.big?' Inputs were too large to store, only the summary was saved.':''))}}>Save this run</button>{msg&&<div className="note">{msg}</div>}</>);
 }
-export const AiNote=({what})=>(<div className="note" style={{background:'var(--warnbg)',borderColor:'var(--warnline)'}}><b>Before you click:</b> this sends {what} to Google Gemini (free tier). Google may use free-tier inputs to improve its products, and people may review them. AI can add details that are not true, so read the result before using it. Do not include confidential or personal data. Uploaded files and table rows are never sent. Everything else on this page runs in your browser.</div>);
+export const AiNote=({what})=>(<div className="note" style={{background:'var(--warnbg)',borderColor:'var(--warnline)'}}><b>Before you click:</b> this sends {what} to Groq (free tier), or to Google Gemini if Groq is busy. Groq says it does not keep inputs by default. Google may use free-tier inputs to improve its products. AI can add details that are not true, so read the result before using it. Do not include confidential or personal data. Uploaded files and table rows are never sent. Everything else on this page runs in your browser.</div>);
 
 export function ThemeToggle({floating}){
   const [m,setM]=useState('auto');

@@ -1,12 +1,13 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
-import {headersOf,guessMap} from '../lib/csv';
+import {headersOf,guessMap,alignHeader} from '../lib/csv';
 export function useMapping(text,fields){
-  const headers=useMemo(()=>headersOf(text),[text]);
+  const t=useMemo(()=>alignHeader(text,fields),[text]);
+  const headers=useMemo(()=>headersOf(t),[t]);
   const [over,setOver]=useState({});
   useEffect(()=>setOver({}),[headers.join('|')]);
   const map={...guessMap(headers,fields),...over};
-  return {headers,map,set:(k,v)=>setOver(o=>({...o,[k]:v}))};
+  return {text:t,headers,map,set:(k,v)=>setOver(o=>({...o,[k]:v}))};
 }
 export function MapPicker({fields,m}){
   if(!m.headers.length)return null;

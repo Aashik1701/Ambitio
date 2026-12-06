@@ -27,14 +27,14 @@ export default function SalesRunner({queue,idx,st,tpl,channel,setChannel,tone,se
       <label htmlFor="rd">Draft ({channel==='email'?'email':channel==='call'?'call script':'WhatsApp message'}), edit before sending</label>
       <textarea id="rd" style={{minHeight:channel==='wa'?90:150,fontFamily:'inherit',fontSize:13}} value={draft} onChange={e=>setDraft(e.target.value)}/>
       <div className="hrtools" style={{marginTop:8}}>
-        <button className="p" style={{margin:0}} onClick={copy}>{copied?'Copied, marked sent':'Copy & Mark Sent'}</button>
+        <button className="p" style={{margin:0}} aria-label="Copy the draft to your clipboard and mark this lead contacted. Nothing is sent." onClick={copy}>{copied?'Copied & marked contacted':'Copy & Mark Sent'}</button>
         <button className="g" style={{margin:0}} onClick={()=>act('contacted')}>Mark Contacted</button>
         <button className="g" style={{margin:0}} onClick={()=>act('booked')}>Booked / Positive</button>
         <button className="g" style={{margin:0}} onClick={()=>act('snooze')}>Snooze (+3 days)</button>
         <button className="g" style={{margin:0}} onClick={()=>act('skip')}>Skip</button></div>
       <label htmlFor="rn" style={{marginTop:10}}>Follow-up note (saved with this lead and the run)</label>
       <input id="rn" value={note} onChange={e=>setNote(e.target.value)} onBlur={()=>act('note')} placeholder="What happened, what they asked, what to say next..."/>
-      <p className="note" style={{marginTop:10}}>Copy & Mark Sent copies the text to your clipboard, marks the lead contacted, sets the next follow-up date and moves to the next lead. Nothing is sent anywhere by this page.</p>
+      <p className="note" style={{marginTop:10}}>Copy & Mark Sent copies the text to your clipboard, marks the lead contacted, sets the next follow-up date and moves to the next lead. It does not send anything: you paste the text yourself into WhatsApp, email or your dialer.</p>
      </div>
     </div>
    </div></div>);

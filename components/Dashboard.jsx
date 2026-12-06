@@ -304,8 +304,8 @@ export default function Dashboard({prof,head,aiDash,onAiDash}){
     {ins.length>0&&<div style={{marginTop:12}}><b style={{fontSize:13}}>Insights (rules)</b>
       <ul style={{margin:'6px 0 0',paddingLeft:18}}>{ins.map((x,i)=><li key={i}>{x}</li>)}</ul>
       <button className="g" style={{marginTop:8}} onClick={exportTxt}>Export insights (.txt)</button></div>}
-    {v.extremes?.length>0&&<details style={{marginTop:10}}><summary>Largest rows (kept on this device only)</summary>
+    {v.extremes?.length>0&&<details style={{marginTop:10}}><summary>Largest rows (not sent to AI)</summary>
       <table><tbody>{v.extremes.map((r,i)=>(<tr key={i}>{r.slice(0,6).map((c,j)=><td key={j} style={{fontSize:12}}>{c}</td>)}</tr>))}</tbody></table></details>}
-    <div className="note" style={{marginTop:10}}>Every number above is computed in your browser while the file is read. Category labels and the largest rows never leave this device; the AI (when used) sees only column names and aggregate numbers.</div>
+    <div className="note" style={{marginTop:10}}>Every number above is computed in your browser while the file is read. Category labels and the largest rows are not sent to AI; the AI (when used) sees only column names and aggregate numbers.</div>
   </div>);
 }

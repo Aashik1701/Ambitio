@@ -30,7 +30,7 @@ export default function Sales(){
     <p className="note">Sample leads are randomly generated, not real people. Your file is read in your browser. Scoring is rules (stage, recency, engagement, budget vs your median), not AI.</p></div>
   <div>{rows.length>0&&<div className="kpis"><Kpi v={rows.length} l="leads"/><Kpi v={c('Call today')} l="call today"/><Kpi v={c('Message this week')} l="message this week"/><Kpi v={c('Nurture')} l="nurture"/></div>}
     <div className="card scroll"><AiBox ai={ai}/>
-    {rows.length?<table><thead><tr><th>#</th><th>Lead</th><th>Stage</th><th>Score</th><th>Priority</th><th>Draft follow-up</th></tr></thead><tbody>
+    {rows.length?<table className="stack"><thead><tr><th>#</th><th>Lead</th><th>Stage</th><th>Score</th><th>Priority</th><th>Draft follow-up</th></tr></thead><tbody>
       {rows.slice(0,60).map((o,i)=>(<tr key={i}>
         <td>{i+1}</td><td>{o.name}<br/><small style={{color:'var(--mute)'}}>{[o.country,o.days!=null&&o.days+'d ago'].filter(Boolean).join(' · ')}</small></td><td>{o.stage}</td><td><b>{o.score}</b></td>
         <td><span className={'pill '+(o.pri==='Nurture'?'g':o.pri==='Call today'?'':'w')}>{o.pri}</span></td><td className="msg">{o.msg}</td></tr>))}</tbody></table>:<span style={{color:bad?'var(--warn)':'var(--mute)'}}>{bad||'Load the sample or add your leads, check the column mapping, then Rank.'}</span>}

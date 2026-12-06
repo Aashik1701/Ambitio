@@ -193,3 +193,13 @@ mark.hl-d{background:rgba(63,174,122,.28);color:inherit;border-radius:3px;paddin
 .chk{display:flex;gap:8px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)}
 .chk .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chk input{accent-color:var(--acc);width:15px;height:15px;margin:0;flex:none}
+/* Sales queue */
+.card table.slt{display:table;table-layout:auto;min-width:0}.card table.slt thead{display:table-header-group}.card table.slt tbody{display:table-row-group}
+.slt th,.slt td{vertical-align:top}.slt td.num,.slt th:first-child{width:34px}.slt .sub{font-size:11px;color:var(--mute)}
+.pgn{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+details{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:12px}
+details>summary{cursor:pointer;padding:4px 0;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary:before{content:'+ ';color:var(--acc)}
+details[open]>summary:before{content:'- '}
+@media(max-width:800px){.card table.slt thead{display:none}.card table.slt tbody{display:block}}

@@ -5,6 +5,7 @@ const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
 const PROMPTS = {
   marketing: 'You are a content strategist. Using the brand brief, rewrite these post ideas as sharper, specific hooks for this brand, audience and platform. Keep the same count and order, one line each, no emojis. Do not invent facts, prices or results.',
   sales: 'Rewrite this follow-up message template to be warmer and clearer in under 45 words. Keep the placeholders {first_name}, {opener}, {topic} and {next_step} exactly as written. One clear ask. Do not invent facts.',
+  sheet: 'You explain a spreadsheet to an HR manager who is not a finance or data person. You are given only a profile: column names and computed numbers, never the rows. Write plain text, max 170 words, in this shape: one sentence saying what this sheet most likely is (say probably when you are guessing from column names); then 4 to 6 short bullets covering what the main columns mean in everyday words, the period and size, the key numbers (use only numbers given, keep the units as given), and anything to double check (blanks, duplicates, negatives, odd ranges). No jargon, no markdown headings, do not invent facts, say clearly when something cannot be told from the profile.',
   finance: 'You are a finance analyst. Write a 4-bullet plain-English readout of these totals for a founder. Use only the numbers given.'
 };
 export async function GET() {

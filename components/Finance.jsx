@@ -7,11 +7,11 @@ import {sampleLedger,summarise,FIELDS} from '../lib/finance';
 import {MapPicker,useMapping} from './MapPicker';
 import {inr} from '../lib/util';
 import {profileSheet,profileText,bookText,explainRules,kind,num} from '../lib/profile';
-import {profileBig} from '../lib/bigsheet';
+import {profileBig,isPhone,browserLabel} from '../lib/bigsheet';
 import {SaveBtn,useAi,AiBox,AiNote,Kpi,Narrate} from './Ui';
 const Bars=({items})=>{const m=Math.max(1,...items.map(x=>x[1]));return(<table><tbody>{items.map(([k,v])=>(<tr key={k}><td>{k}</td><td style={{width:'42%'}}><div className="bg"><div className="bar" style={{width:`${v/m*100}%`}}/></div></td><td>{inr(v)}</td></tr>))}</tbody></table>)};
 export default function Finance(){
-  const [up,setUp]=useState(''),[text,setText]=useState(''),[s,setS]=useState(null),[bad,setBad]=useState(false),[prof,setProf]=useState(null),[prog,setProg]=useState(null),[bigInfo,setBigInfo]=useState(null);
+  const [up,setUp]=useState(''),[text,setText]=useState(''),[s,setS]=useState(null),[bad,setBad]=useState(false),[prof,setProf]=useState(null),[prog,setProg]=useState(null),[bigInfo,setBigInfo]=useState(null),[diag,setDiag]=useState(null),[badMsg,setBadMsg]=useState('');
   const ai=useAi(),m=useMapping(text,FIELDS);
   useEffect(()=>{const o=takeOpen('finance');if(o){setText(o.text);setS(summarise(o.text,o.map));setProf(profileSheet(o.text))}},[]);
   const [pend,setPend]=useState(0);
@@ -37,13 +37,18 @@ export default function Finance(){
         try{await uploadStored(f,x=>setProg({bytes:x.loaded,total:x.total,rows:0,saving:true}));saved=' Saved in your account (see Profile).'}catch(x){saved=' Not saved ('+(x.message||'error')+'), processed in your browser only.'}setProg(null)}
       else if(sess&&!skipStore&&f.size>MAX_STORE)saved=' Over the 500 MB storage limit, so it was processed in your browser only and not saved.';
       else if(!sess&&!skipStore)saved=' Processed in your browser only (sign in to keep files).';
-      setS(null);setProf(null);setBad(false);setBigInfo(null);ai.clear();
+      setS(null);setProf(null);setBad(false);setBadMsg('');setBigInfo(null);setDiag(null);ai.clear();
       if(f.size>8*1048576){const t0=Date.now();setText('');setUp(f.name+' is large ('+(f.size/1048576).toFixed(0)+' MB). Reading it in pieces in your browser.'+saved);setProg({bytes:0,total:f.size,rows:0});
         try{const r=await profileBig(f,x=>setProg(p=>({...(p||{}),...x})));setProg(null);
-          if(!r.sheets.length){setBad(true);setUp('');return}
+          if(!r.sheets.length){setDiag({file:f.name,browser:browserLabel(),phone:isPhone(),...(r.diag||{kind:'csv',bytes:f.size,rows:r.rows})});
+            if(isPhone()){setBadMsg('No table could be read on this phone. Large workbooks often exceed a phone browser\'s memory. Open this page on a laptop (Chrome, Edge or Safari) and try the same file there. What the reader saw on this phone is below.');}
+            else{setBadMsg('This does not look like a table. It needs a header row and at least one row of data below it. What the reader saw is below.')}
+            setBad(true);setUp('');return}
           const main=[...r.sheets].sort((a,b)=>b.p.rows-a.p.rows)[0];setProf(main.p);setBigInfo({...r,secs:Math.round((Date.now()-t0)/1000),name:f.name,mb:Math.round(f.size/1048576)});
           setUp(f.name+' read in '+Math.round((Date.now()-t0)/1000)+' s.'+saved);ai.run('sheet',bookText(r.sheets))}
-        catch(x){setProg(null);setUp('Could not read that file: '+(x.message||'unknown error'))}return}
+        catch(x){setProg(null);const d=x.diag||{kind:'unknown',bytes:f.size,error:String(x.message||x)};setDiag({file:f.name,browser:browserLabel(),phone:isPhone(),...d});
+          if(isPhone())setUp('This phone could not finish reading the file (stopped while '+(d.stage||'reading')+'). A workbook this size often exceeds a phone browser\'s memory. Open this page on a laptop (Chrome, Edge or Safari) and try the same file there. Details below.');
+          else setUp('Could not read that file: '+(x.message||'unknown error')+' Details below.')}return}
       try{const t=await fileText(f);setText(t);setPend(1);setUp(f.name+' loaded'+(isX?' (first sheet)':'')+'. Reading it now.'+saved)}catch(x){setUp('Could not read that file: '+(x.message||'unknown error'))}};
   useEffect(()=>{const f=takeFile();if(f)load(f,true)},[]);
   return(<><h2>Finance: spreadsheet summary</h2>
@@ -59,7 +64,12 @@ export default function Finance(){
     <button className="g" disabled={!prof||ai.busy} onClick={()=>ai.run('sheet',bigInfo?bookText(bigInfo.sheets):profileText(prof,s?aggOf(s):''))}>{ai.busy?'Working...':'Explain again with AI'}</button>
     <SaveBtn tab="finance" disabled={!s} build={()=>({payload:{text:m.text,map:m.map},title:`Ledger summary ${s.rows.length} entries`,summary:`${inr(s.tot)} total, ${s.outliers.length} outliers, ${s.dups.length} duplicates`})}/>
     <p className="note">The sample ledger (optional) is made up. Needs a date and an amount column; dates like 2026-11-09 or 09/11/2026 (day first) are read. Spend is treated as positive, and a statement of all negatives is flipped. The file is read in your browser. The sheet profile and the explanation are worked out here; only the numbers described in the AI note go to AI.</p></div>
-  <div>{bad&&<div className="card">This does not look like a table. It needs a header row and at least one row of data below it. Check the file or paste it again.</div>}
+  <div>{bad&&<div className="card">{badMsg||'This does not look like a table. It needs a header row and at least one row of data below it. Check the file or paste it again.'}</div>}
+  {diag&&<div className="card" style={{marginTop:bad?12:0}}><b>What the reader found in {diag.file}</b>
+    <p className="note" style={{marginTop:6}}><b>Browser:</b> {diag.browser||'unknown'}. <b>Stopped at:</b> {diag.stage||(diag.error?'opening the file':'finished reading, but no usable table was found')}.</p>
+    <p className="note" style={{marginTop:6}}>{diag.kind==='xlsx'?`An .xlsx with ${diag.entries?.length||0} parts. Sheets: ${(diag.sheets||[]).map(x=>`${x.name} (${x.missing?'not found in the file':(x.rows||0).toLocaleString('en-IN')+' rows, up to '+(x.maxCols||0)+' columns'})`).join('; ')||'none found'}.`:`A ${diag.kind} file, ${(diag.rows||0).toLocaleString('en-IN')} rows read.`}{diag.error?` Error: ${diag.error}.`:''}</p>
+    <button className="g" onClick={()=>{const b=new Blob([JSON.stringify(diag,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='structure-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}}>Download structure report</button>
+    <div className="note">The report holds only sizes, sheet names, row counts and the kind of each cell (number, text or blank). No cell values.</div></div>}
   {prof&&<div className="card" style={{marginBottom:14}} aria-live="polite"><b>What this sheet is</b>
     {ai.busy&&<div className="think" role="status"><i/><i/><i/> Reading the columns and numbers, then writing it up for you...</div>}
     {!ai.busy&&ai.out&&ai.out.ok&&<><div className="tag">Explained by AI from the sheet's column names and totals</div><div className="ai" style={{marginTop:6}}><Narrate text={ai.out.text}/></div></>}

@@ -215,3 +215,18 @@ details[open]>summary:before{content:'- '}
 .ps-view{display:flex;flex-direction:column;align-items:center;min-width:0}
 .ps-canvas{max-width:100%;max-height:70vh;width:auto;height:auto;border-radius:8px;border:1px solid var(--bord);box-shadow:0 8px 30px rgba(0,0,0,.35)}
 @media(max-width:860px){.pstudio{grid-template-columns:1fr}}
+/* Poster studio v2 */
+.ps2{display:grid;grid-template-columns:minmax(280px,340px) 1fr;gap:18px;align-items:start}
+@media(max-width:900px){.ps2{grid-template-columns:1fr}}
+.ps-tabs{display:flex;gap:6px;margin-bottom:10px}
+.ps-ctl label{margin-top:8px}
+.ps-colorrow{display:flex;gap:14px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.ps-colorrow input[type=color]{width:42px;height:28px;padding:2px;border:1px solid var(--bord);border-radius:6px;background:var(--bg2);vertical-align:middle;margin-left:6px}
+.ps-check{display:flex;align-items:center;gap:8px;font-weight:400;font-size:13px;margin-top:6px}
+.ps-check input{width:auto}
+.ps-stage{position:relative;overflow:auto;min-height:380px;display:flex;flex-direction:column;align-items:center;padding:22px;border:1px solid var(--bord);border-radius:12px;background:var(--bg)}
+.ps-stage:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ps-canvaswrap{position:relative;line-height:0;margin:auto}
+.ps-sel{position:absolute;border:2px dashed var(--acc);border-radius:6px;pointer-events:none;box-shadow:0 0 0 3px rgba(0,0,0,.25)}
+.ps-edit{position:absolute;z-index:5;background:var(--bg);color:var(--ink);border:2px solid var(--acc);border-radius:6px;font:13px/1.4 inherit;padding:6px;resize:none;line-height:1.35}
+.ps-hint{font-size:11px;color:var(--mute);margin-top:8px;text-align:center;line-height:1.4}

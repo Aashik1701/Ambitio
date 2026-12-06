@@ -2,7 +2,7 @@
 import {useState,useEffect,useMemo} from 'react';
 import {takeOpen} from '../lib/history';
 import {GOALS,PLATFORMS,EXAMPLE_BRIEF,generateIdeas,briefOk,VOICES,FORMATS,STATUSES,draftFor,hooksFor,posterFrom} from '../lib/marketing';
-import {RATIOS,PTHEMES,TEMPLATES} from '../lib/poster';
+import {RATIOS,PTHEMES,TEMPLATES,normalizePoster} from '../lib/poster';
 import {downloadCsv} from '../lib/util';
 import {SaveBtn,useAi,AiBox,AiNote,Kpi} from './Ui';
 import PosterStudio from './PosterStudio';
@@ -15,11 +15,11 @@ export default function Marketing(){
   const [rows,setRows]=useState([]),[err,setErr]=useState(''),[view,setView]=useState('plan');
   const [q,setQ]=useState(''),[pill,setPill]=useState('All'),[sf,setSf]=useState('All');
   const [st,setSt]=useState({}),[notes,setNotes]=useState({}),[draftEdits,setDraftEdits]=useState({});
-  const [poster,setPosterRaw]=useState({day:null,ratio:'4:5 Portrait',template:TEMPLATES[0],theme:'Midnight Amber',...posterFrom(null,{biz:'Your Brand'})});
+  const [poster,setPosterRaw]=useState({day:null,ratio:'4:5 Feed',template:TEMPLATES[0],theme:'Midnight Amber',...posterFrom(null,{biz:'Your Brand'})});
   const [posters,setPosters]=useState({});
   const [drawer,setDrawer]=useState(null);
   const ai=useAi();
-  useEffect(()=>{const o=takeOpen('marketing');if(o){setB(o.b);setG(o.g);setP(o.p);if(o.voice)setVoice(o.voice);if(o.format)setFormat(o.format);if(o.st)setSt(o.st);if(o.notes)setNotes(o.notes);if(o.draftEdits)setDraftEdits(o.draftEdits);if(o.poster)setPosterRaw(o.poster);if(o.posters)setPosters(o.posters);setRows(generateIdeas(o.b,o.g))}},[]);
+  useEffect(()=>{const o=takeOpen('marketing');if(o){setB(o.b);setG(o.g);setP(o.p);if(o.voice)setVoice(o.voice);if(o.format)setFormat(o.format);if(o.st)setSt(o.st);if(o.notes)setNotes(o.notes);if(o.draftEdits)setDraftEdits(o.draftEdits);if(o.poster)setPosterRaw(normalizePoster(o.poster));if(o.posters){const m={};for(const[k,v]of Object.entries(o.posters))m[k]=normalizePoster(v);setPosters(m)}setRows(generateIdeas(o.b,o.g))}},[]);
   const go=(bb=b)=>{ai.clear();if(!briefOk(bb)){setErr('Fill in the three starred fields first.');setRows([]);return}setErr('');setRows(generateIdeas(bb,g));setSt({});setNotes({});setDraftEdits({});setPosters({})};
   const setPoster=np=>{setPosterRaw(np);if(np.day)setPosters(prev=>({...prev,[np.day]:np}))};
   const statusOf=d=>st[d]||'Idea';
@@ -37,7 +37,16 @@ export default function Marketing(){
   const brief=`Business: ${b.biz}\nAudience: ${b.audience}\nCustomer outcome: ${b.outcome}\nObjection: ${b.objection}\nOffer: ${b.offer}\nPlatform: ${p}\nGoal: ${g}\nVoice: ${voice}\nFormat: ${format}`;
   return(<><h2>Marketing: 30-day campaign & poster studio</h2>
   <p className="lead">Brief once, get a 30-day plan with drafts and hooks, then design real posters and export them as PNG. Nothing is posted anywhere.</p>
-  <div className="grid"><div className="card">
+  <div className="hrtools">
+    <button type="button" className={'g tgl'+(view==='plan'?' on':'')} aria-pressed={view==='plan'} onClick={()=>setView('plan')}>30-Day Content & Drafts</button>
+    <button type="button" className={'g tgl'+(view==='studio'?' on':'')} aria-pressed={view==='studio'} onClick={()=>setView('studio')}>Poster & Design Studio</button>
+    <span style={{flex:1}}/>
+    {view==='plan'&&<input type="search" aria-label="Search ideas" placeholder="Search ideas, formats, pillars" value={q} onChange={e=>setQ(e.target.value)}/>}
+    {view==='plan'&&rows.length>0&&<button className="g" style={{margin:0}} onClick={csv}>Export CSV ({shown.length})</button>}
+    {view==='studio'&&<button className="g" style={{margin:0}} onClick={()=>setView('plan')}>Edit brief & plan</button>}
+    {rows.length>0&&<SaveBtn tab="marketing" build={()=>({payload:{b,g,p,voice,format,st,notes,draftEdits,poster,posters},title:`30-day plan: ${b.biz||'brand'} on ${p}`,summary:`${cnt('Drafted')} drafted, ${cnt('Poster Ready')} poster ready, ${cnt('Published')} published, ${Object.keys(posters).length} posters customised`.slice(0,400)})}/>}
+  </div>
+  {view==='plan'&&<div className="grid"><div className="card">
     {F.map(([k,l,ph])=>(<div key={k}><label>{l}</label><input value={b[k]} placeholder={ph} onChange={e=>setB({...b,[k]:e.target.value})}/></div>))}
     <label>Goal this month</label><select aria-label="Goal this month" value={g} onChange={e=>setG(e.target.value)}>{GOALS.map(x=><option key={x}>{x}</option>)}</select>
     <label>Platform</label><select aria-label="Platform" value={p} onChange={e=>setP(e.target.value)}>{PLATFORMS.map(x=><option key={x}>{x}</option>)}</select>
@@ -45,21 +54,12 @@ export default function Marketing(){
     <label>Primary visual format (optional)</label><select aria-label="Primary visual format" value={format} onChange={e=>setFormat(e.target.value)}>{FORMATS.map(x=><option key={x}>{x}</option>)}</select>
     <button className="p" onClick={()=>go()}>Generate 30-Day Plan</button>
     <button className="g" onClick={()=>{setB(EXAMPLE_BRIEF);go(EXAMPLE_BRIEF)}}>Fill with an example</button>
-    <button className="g" onClick={()=>setView('studio')}>Open Poster Studio</button>
     <button className="g" disabled={!rows.length||ai.busy} onClick={()=>ai.run('marketing',brief+'\nIdeas:\n'+rows.map((r,i)=>`${i+1}. ${r.idea}`).join('\n'))}>{ai.busy?'Working...':'Sharpen with AI'}</button>
     <AiNote what="the brief text and the 30 idea titles"/>
     {err&&<div className="note" style={{borderColor:'var(--warn)',color:'var(--warn)'}}>{err}</div>}
-    {rows.length>0&&<SaveBtn tab="marketing" build={()=>({payload:{b,g,p,voice,format,st,notes,draftEdits,poster,posters},title:`30-day plan: ${b.biz||'brand'} on ${p}`,summary:`${cnt('Drafted')} drafted, ${cnt('Poster Ready')} poster ready, ${cnt('Published')} published, ${Object.keys(posters).length} posters customised`.slice(0,400)})}/>}
     <p className="note">Everything is generated in your browser from the brief (rules, not AI, unless you press Sharpen). Saving a run stores it in this browser as a guest, or in your account when signed in - delete it any time in Profile.</p></div>
   <div>
-    <div className="hrtools">
-      <button type="button" className={'g tgl'+(view==='plan'?' on':'')} aria-pressed={view==='plan'} onClick={()=>setView('plan')}>30-Day Content & Drafts</button>
-      <button type="button" className={'g tgl'+(view==='studio'?' on':'')} aria-pressed={view==='studio'} onClick={()=>setView('studio')}>Poster & Design Studio</button>
-      <span style={{flex:1}}/>
-      {view==='plan'&&<input type="search" aria-label="Search ideas" placeholder="Search ideas, formats, pillars" value={q} onChange={e=>setQ(e.target.value)}/>}
-      {view==='plan'&&rows.length>0&&<button className="g" style={{margin:0}} onClick={csv}>Export CSV ({shown.length})</button>}
-    </div>
-    {view==='plan'&&<>{rows.length>0&&<>
+    {rows.length>0&&<>
       <div className="kpis">
         <span className="kpib static"><Kpi v={rows.length} l="days planned"/></span>
         {STATUSES.map(s=>(<button key={s} type="button" className={'kpib'+(sf===s?' on':'')} aria-pressed={sf===s} onClick={()=>setSf(f=>f===s?'All':s)} aria-label={`${s}: ${cnt(s)}. Click to filter the list.`}><Kpi v={cnt(s)} l={s.toLowerCase()}/></button>))}
@@ -81,9 +81,11 @@ export default function Marketing(){
         {!shown.length&&<span style={{color:'var(--mute)'}}>No ideas match this filter.</span>}
       </div></>}
       {!rows.length&&<div className="card scroll"><span style={{color:'var(--mute)'}}>Fill the brief on the left and press Generate 30-Day Plan, or use the example.</span></div>}
-    </>}
-    {view==='studio'&&<div className="card scroll"><PosterStudio rows={rows} brief={b} poster={poster} setPoster={setPoster} posters={posters}/></div>}
-  </div></div>
+  </div></div>}
+  {view==='studio'&&<>
+    <div className="card scroll"><PosterStudio rows={rows} brief={b} poster={poster} setPoster={setPoster} posters={posters}/></div>
+    <p className="note">Poster designs live in this browser (or your account when signed in) with the run - nothing is uploaded or posted. The PNG downloads straight from the canvas.</p>
+  </>}
   {drawer&&rows.find(r=>r.day===drawer)&&<MkDrawer idea={rows.find(r=>r.day===drawer)} brief={b} voice={voice} platform={p}
     status={statusOf(drawer)} note={notes[drawer]} draft={draftEdits[drawer]}
     onStatus={s=>setSt({...st,[drawer]:s})} onNote={t=>setNotes({...notes,[drawer]:t})} onDraft={t=>setDraftEdits({...draftEdits,[drawer]:t})}

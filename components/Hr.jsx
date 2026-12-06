@@ -5,10 +5,10 @@ import {pdfRead} from '../lib/pdf';
 import {docxText} from '../lib/docx';
 import {readText} from '../lib/xlsx';
 import {downloadCsv} from '../lib/util';
-import {SAMPLE_JD,SAMPLE_RESUMES,screen} from '../lib/hr';
+import {SAMPLE_JD,SAMPLE_RESUMES,screen,DLAB} from '../lib/hr';
 import {SaveBtn,Kpi,useSort} from './Ui';
 import Preview from './Preview';
-import HrDrawer from './HrDrawer';
+import HrDrawer,{Bar} from './HrDrawer';
 const DEC=['Shortlist','Maybe','Human review','Reject for this role'];
 const MR=['Maybe','Reject for this role'];
 export default function Hr(){
@@ -61,7 +61,7 @@ export default function Hr(){
       if(qq&&!(r.disp+' '+r.name+' '+r.m.join(' ')+' '+r.n.join(' ')+' '+r.text).toLowerCase().includes(qq))return false;return true})},[res,flt,best,q,ov]);
   const rows=sort.apply(shown,{n:r=>r.disp,s:r=>r.s,d:r=>eff(r)});
   const csv=()=>downloadCsv('screening.csv',[['rank','Candidate Name','Fit Score','Decision','Override Status','Matched Skills','Missing Skills','Key Facts and Evidence','Gaps and Flags','Recruiter Notes'],...res.map((r,i)=>{const f=r.facts,o=ov[r.name]||{};
-    return[i+1,r.disp,r.s,r.dec,o.dec?`Overridden to ${o.dec}`:'None',r.m.join('; '),r.mi.join('; '),[f.exp&&'Experience: '+f.exp,f.edu&&'Education: '+f.edu,f.email&&'Email: '+f.email,f.phone&&'Phone: '+f.phone,f.links.length&&'Links: '+f.links.map(l=>l.url).join(' '),...r.why.map(w=>w.head+': "'+w.quote+'"')].filter(Boolean).join(' | '),[...r.gaps,...r.reasons,...r.risks.filter(x=>!r.reasons.some(y=>y.startsWith(x.slice(0,10))))].join('; '),o.note||'']})]);
+    return[i+1,r.disp,r.s,DLAB(r.dec),o.dec?`Overridden to ${DLAB(o.dec)}`:'None',r.m.join('; '),r.mi.join('; '),[f.exp&&'Experience: '+f.exp,f.edu&&'Education: '+f.edu,f.email&&'Email: '+f.email,f.phone&&'Phone: '+f.phone,f.links.length&&'Links: '+f.links.map(l=>l.url).join(' '),...r.why.map(w=>w.head+': "'+w.quote+'"')].filter(Boolean).join(' | '),[...r.gaps,...r.reasons,...r.risks.filter(x=>!r.reasons.some(y=>y.startsWith(x.slice(0,10))))].join('; '),o.note||'']})]);
   const top=res.filter(r=>!r.noJd&&!r.lowText).slice(0,3);
   const pi=pv?rows.findIndex(r=>r.name===pv):-1,cur=pv?(res.find(r=>r.name===pv)||null):null;
   const step=d=>{const j=pi+d;if(j>=0&&j<rows.length)setPv(rows[j].name)};
@@ -75,9 +75,9 @@ export default function Hr(){
     <button className="g" onClick={()=>{if((jd||rs).trim()&&!confirm('Replace what you typed with the sample?'))return;files.current.clear();setOv({});setJd(SAMPLE_JD);setRs(SAMPLE_RESUMES);setSt('');run(SAMPLE_JD,SAMPLE_RESUMES)}}>Try with 12 sample resumes</button>
     <button className="g" disabled={!jd&&!rs&&!res.length} onClick={()=>{setJd('');setRs('');setRes([]);setSt('');setOv({});setFlt('all');setBest(false);setQ('');setOcrSt('');files.current.clear();setPv(null)}}>Clear</button>
     {res.length>0&&<button className="g" onClick={csv}>Export CSV</button>}
-    <SaveBtn tab="hr" disabled={!res.length} build={()=>({payload:{jd,rs,ov},title:`Screened ${res.length} resumes`,summary:`${c('Shortlist')} shortlist, ${c('Human review')} human review, ${mrN} maybe/reject`})}/>
+    <SaveBtn tab="hr" disabled={!res.length} build={()=>({payload:{jd,rs,ov},title:`Screened ${res.length} resumes`,summary:`${c('Shortlist')} shortlist, ${c('Human review')} flagged for recruiter review, ${mrN} maybe/reject`})}/>
     <label style={{marginTop:14}}>Upload resumes (PDF, Word .docx, .txt or .md, several at once)</label><input type="file" accept=".txt,.md,.pdf,.docx" multiple onChange={upload} disabled={busy}/>{st&&<div className="note" role="status">{st}</div>}
-    {scanned.length>0&&<div className="note" role="status" style={{borderColor:'var(--warnline)'}}><b>{scanned.length} scanned or low-text PDF{scanned.length>1?'s':''}:</b> {scanned.map(r=>r.name).join(', ')}. They are not scored as zero-skill, they go to Human review. <button className="g" style={{margin:'6px 0 0'}} disabled={busy} onClick={doOcr}>Run OCR in my browser (first 6 pages each)</button><div style={{marginTop:4}}>The first run downloads the OCR reader and English language file (a few MB). The resume pages are not uploaded anywhere.</div></div>}
+    {scanned.length>0&&<div className="note" role="status" style={{borderColor:'var(--warnline)'}}><b>{scanned.length} scanned or low-text PDF{scanned.length>1?'s':''}:</b> {scanned.map(r=>r.name).join(', ')}. They are not scored as zero-skill, they are flagged for recruiter review. <button className="g" style={{margin:'6px 0 0'}} disabled={busy} onClick={doOcr}>Run OCR in my browser (first 6 pages each)</button><div style={{marginTop:4}}>The first run downloads the OCR reader and English language file (a few MB). The resume pages are not uploaded anywhere.</div></div>}
     {ocrSt&&<div className="note" role="status">{ocrSt}</div>}
     <p className="note">Sample resumes are fictional and optional. Reading, OCR and scoring happen in your browser only: resume files and text are not uploaded and no AI is used. Every PDF page is read (text PDFs read in column order; scanned pages are flagged). Scoring is rules-based: it matches skills and their synonyms against the job description and checks whether each skill is shown in a project or role or only listed. If you save this run, the screening is stored in this browser as a guest, or in your account when signed in - you can delete it any time in Profile.</p>
   {blocks.length>0&&<div className="hrmgr"><div className="hrmgr-h">
@@ -87,10 +87,11 @@ export default function Hr(){
   <ul className="hrlist">{blocks.map((b,i)=>{const nm=b.split('\n')[0].trim(),f=files.current.get(nm);
     return <li key={i}><label className="chk" style={{flex:1,minWidth:0}}><input type="checkbox" aria-label={'Select resume '+nm} checked={sel.has(i)} onChange={e=>{const s=new Set(sel);e.target.checked?s.add(i):s.delete(i);setSel(s)}}/><span className="nm">{nm}</span>{f&&<span className="pill g">{f.kind}</span>}</label>
     <button className="g" style={{margin:0,padding:'2px 10px'}} aria-label={'Delete resume '+nm} disabled={busy} onClick={()=>delBlocks([i])}>Delete</button></li>})}</ul></div>}</div>
-  <div>{res.length>0&&<><div className="kpis"><span className="kpib static"><Kpi v={res.length} l="screened"/></span>{kb('Shortlist','best fit / shortlist',c('Shortlist'))}{kb('Human review','need a human',c('Human review'))}{kb('MR','maybe / reject',mrN)}</div>
+  <div>{res.length>0&&<><div className="kpis"><span className="kpib static"><Kpi v={res.length} l="screened"/></span>{kb('Shortlist','best fit / shortlist',c('Shortlist'))}{kb('Human review','flagged for recruiter review (not rejected)',c('Human review'))}{kb('MR','maybe / reject',mrN)}</div>
+    <div className="note" style={{margin:'6px 0 10px'}}>Flagged means the resume is short or unconventional, so a person should look. It is not a rejection.</div>
     {res.dups&&res.dups.length>0&&<div className="note" role="status" style={{margin:'0 0 10px',borderColor:'var(--warnline)'}}><b>{res.dups.length} duplicate{res.dups.length>1?'s':''} left out so nobody is screened twice:</b> {res.dups.map(d=>`${d.name} (${d.why}, same as ${d.of})`).join('; ')}.</div>}
     {top.length>0&&<div className="card bestfit" style={{marginBottom:12}}><b>Best fit summary</b> <span className="note" style={{border:0,padding:0}}>top {top.length} for this role, each reason with the exact words from the resume</span>
-      {top.map(r=>(<div key={r.name} className="bf"><div><button type="button" className="linkb" onClick={()=>setPv(r.name)}><b>{r.disp}</b></button> <span className="pill">{r.s}</span> <span className={'pill '+(eff(r)==='Shortlist'?'':eff(r)==='Human review'?'w':'g')}>{eff(r)}</span></div>
+      {top.map(r=>(<div key={r.name} className="bf"><div><button type="button" className="linkb" onClick={()=>setPv(r.name)}><b>{r.disp}</b></button> <span className="pill">{r.s}</span> <span className={'pill '+(eff(r)==='Shortlist'?'':eff(r)==='Human review'?'w':'g')}>{DLAB(eff(r))}</span></div>
         <ul>{r.why.map((w,i)=><li key={i}>{w.head}: <q>{w.quote}</q></li>)}{!r.why.length&&<li>No skill is shown in a project or role yet.</li>}</ul>
         {(r.gaps.length>0||r.reasons.length>0)&&<div className="note" style={{margin:'4px 0 0',border:0,padding:0}}><b>Gaps:</b> {r.gaps.slice(0,3).join('; ')||'none found'}.{r.reasons.length>0&&<> <b style={{color:'var(--warn)'}}>Review: {r.reasons[0]}</b></>}</div>}</div>))}</div>}
     <div className="hrtools"><input type="search" aria-label="Search candidates, skills or resume text" placeholder="Search name, skill or resume text" value={q} onChange={e=>setQ(e.target.value)}/>
@@ -98,10 +99,21 @@ export default function Hr(){
       <select aria-label="Sort candidates" value="" onChange={e=>{}} style={{display:'none'}}><option/></select>
       {(flt!=='all'||best||q)&&<button type="button" className="g" onClick={()=>{setFlt('all');setBest(false);setQ('')}}>Show all</button>}
       <span className="note" style={{border:0,padding:0,margin:0}}>{rows.length} of {res.length} shown. Click a column title to sort.</span></div></>}
-    <div className="note" style={{margin:"0 0 10px"}}><b>Decisions:</b> Shortlist = score 65 or more. Maybe = 45 to 64. Reject for this role = under 45. Human review = a person should read it: a borderline score, a scanned or very short resume, skills listed with no project or role to show them, an unconventional profile, or interest with no evidence. These are suggestions, not final decisions. You can override any of them in the candidate panel.</div><div className="card scroll">
+    <div className="note" style={{margin:"0 0 10px"}}><b>Decisions:</b> Shortlist = score 65 or more. Maybe = 45 to 64. Reject for this role = under 45. Flagged for recruiter review = a person should read it: a borderline score, a scanned or very short resume, skills listed with no project or role to show them, an unconventional profile, or interest with no evidence. These are suggestions, not final decisions. You can override any of them in the candidate panel.</div>{res.length>0&&(()=>{const r=res[0],o=ov[r.name]||{},d=eff(r),f=r.facts,ev=f.evidence.length?f.evidence:r.why;
+      return(<div className="card hrtop" style={{margin:'0 0 10px'}}>
+        <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><b>Top candidate: {r.disp}</b><span className="pill">{r.s}</span><span className={'pill '+(d==='Shortlist'?'':d==='Human review'?'w':'g')}>{DLAB(d)}</span>{o&&o.dec&&<span className="sub">overridden (system said {DLAB(r.dec)})</span>}</div>
+        {r.noJd?<p className="note fx" style={{marginTop:8}}>No job description was given, so this is ranked on evidence only.</p>:<div style={{marginTop:8}}><Bar l="Must-have match" v={r.parts.must} max={60} hint={`${r.m.length} of ${r.must} must-haves found`}/><Bar l="Practical evidence" v={r.parts.evid} max={25} hint="projects, work, numbers, shipped"/><Bar l="Nice-to-have" v={r.parts.bonus} max={15} hint={r.niceAll?`${r.n.length} of ${r.niceAll}`:'none listed'}/></div>}
+        {ev.length>0&&<ul className="qs">{ev.slice(0,2).map((e,i)=><li key={i}><b>{e.head||e.kind}</b><q>{e.quote}</q></li>)}</ul>}
+        <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+          <label htmlFor="ovd-top" className="sub" style={{margin:0}}>Decision</label>
+          <select id="ovd-top" value={o.dec||''} onChange={e=>setOv(p=>({...p,[r.name]:{...p[r.name],dec:e.target.value||undefined}}))}><option value="">Keep system suggestion ({DLAB(r.dec)})</option>{DEC.filter(x=>x!==r.dec).map(x=><option key={x} value={x}>Override to {DLAB(x)}</option>)}</select>
+          <button className="g" style={{margin:0}} aria-label={'Open candidate: '+r.disp} onClick={()=>setPv(r.name)}>Open full panel</button>
+        </div>
+      </div>)})()}
+    <div className="card scroll">
     {res.length?(rows.length?<table className="stack hrt"><thead><tr><th>#</th>{sort.th('n','Candidate')}{sort.th('s','Score')}{sort.th('d','Decision')}<th>Why</th><th>Resume</th></tr></thead><tbody>
       {rows.map(r=>{const d=eff(r),o=ov[r.name],i=res.indexOf(r);return(<tr key={r.name}>
-        <td className="num">{i+1}</td><td><b>{r.disp}</b><br/><span className="sub">{r.noJd?r.facts.exp:r.facts.exp}{r.facts.gradYear&&!/Grad/.test(r.facts.exp)?' · '+r.facts.gradYear:''}</span></td><td className="num"><b>{r.s}</b></td><td><span className={'pill '+(d==='Shortlist'?'':d==='Human review'?'w':'g')}>{d}</span>{o&&o.dec&&<><br/><span className="sub">overridden (was {r.dec})</span></>}{o&&o.note&&<><br/><span className="sub">note added</span></>}</td>
+        <td className="num">{i+1}</td><td><b>{r.disp}</b><br/><span className="sub">{r.noJd?r.facts.exp:r.facts.exp}{r.facts.gradYear&&!/Grad/.test(r.facts.exp)?' · '+r.facts.gradYear:''}</span></td><td className="num"><b>{r.s}</b></td><td><span className={'pill '+(d==='Shortlist'?'':d==='Human review'?'w':'g')}>{DLAB(d)}</span>{o&&o.dec&&<><br/><span className="sub">overridden (was {DLAB(r.dec)})</span></>}{o&&o.note&&<><br/><span className="sub">note added</span></>}</td>
         <td className="msg">{r.noJd?'No job description given, so this is evidence only. ':<>Matches {r.m.length}/{r.must} {r.auto?'keywords taken from the job description':'must-haves'}{r.m.length?` (${r.m.join(', ')})`:''}{r.listed.length?`; only listed, not shown in work: ${r.listed.join(', ')}`:''}. {r.mi.length?`Missing: ${r.mi.join(', ')}. `:''}</>}{r.proj?'Shows a built project. ':'No project evidence. '}{r.flag&&<><br/><b style={{color:'var(--warn)'}}>{r.flag}</b></>}</td><td><button className="g" style={{margin:0,padding:'4px 10px'}} aria-label={'Open candidate: '+r.disp} onClick={()=>setPv(r.name)}>Open</button></td></tr>)})}</tbody></table>:<span style={{color:'var(--mute)'}}>No candidates match this filter. <button className="g" onClick={()=>{setFlt('all');setBest(false);setQ('')}}>Show all</button></span>):<span style={{color:'var(--mute)'}}>Paste or upload your resumes, add the job description, then press Screen.</span>}
     </div></div></div>
     {cur&&<HrDrawer row={cur} idx={pi} total={rows.length} ov={ov[cur.name]||{}} setOv={v=>setOv(p=>({...p,[cur.name]:v}))} onPrev={()=>step(-1)} onNext={()=>step(1)} onClose={()=>setPv(null)} hasFile={!!files.current.get(cur.name)} onOriginal={()=>setOrig(cur)} DEC={DEC}/>}

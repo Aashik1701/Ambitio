@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useMemo} from 'react';
 import {canon} from '../lib/hrparse';
+import {DLAB} from '../lib/hr';
 const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const tc=k=>k.replace(/\b[a-z]/g,x=>x.toUpperCase()).replace('Sql','SQL').replace('Llm','LLM').replace('Crm','CRM').replace('Api','API');
 function Hl({text,row}){
@@ -12,14 +13,14 @@ function Hl({text,row}){
     out.push(text.slice(last));return out},[text,row]);
   return <pre className="pv-t hl">{parts}</pre>;
 }
-const Bar=({l,v,max,hint})=>(<div className="sbar"><span>{l}</span><div className="bg" aria-hidden><div className="bar" style={{width:Math.min(100,v/max*100)+'%'}}/></div><b>{v}<small>/{max}</small></b><small className="hint">{hint}</small></div>);
+export const Bar=({l,v,max,hint})=>(<div className="sbar"><span>{l}</span><div className="bg" aria-hidden><div className="bar" style={{width:Math.min(100,v/max*100)+'%'}}/></div><b>{v}<small>/{max}</small></b><small className="hint">{hint}</small></div>);
 export default function HrDrawer({row,idx,total,ov,setOv,onPrev,onNext,onClose,hasFile,onOriginal,DEC}){
   const closeBtn=useRef(null),f=row.facts,eff=ov.dec||row.dec;
   useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose();else if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){if(e.key==='ArrowLeft')onPrev();if(e.key==='ArrowRight')onNext()}};document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k)});
   useEffect(()=>{const prev=document.activeElement;closeBtn.current&&closeBtn.current.focus();const ov0=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=ov0;prev&&prev.focus&&prev.focus()}},[]);
   return(<div className="pv-back" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}>
    <div className="pv hrd" role="dialog" aria-modal="true" aria-label={'Candidate: '+row.disp}>
-    <div className="pv-h"><div><b style={{fontSize:17}}>{row.disp}</b><div className="note" style={{margin:'2px 0 0',border:0,padding:0}}>Score <b>{row.s}</b> · <span className={'pill '+(eff==='Shortlist'?'':eff==='Human review'?'w':'g')}>{eff}</span>{ov.dec&&<> (overridden, system said {row.dec})</>} · {idx>=0?`${idx+1} of ${total} in this list`:'not in the current filter'}</div></div>
+    <div className="pv-h"><div><b style={{fontSize:17}}>{row.disp}</b><div className="note" style={{margin:'2px 0 0',border:0,padding:0}}>Score <b>{row.s}</b> · <span className={'pill '+(eff==='Shortlist'?'':eff==='Human review'?'w':'g')}>{DLAB(eff)}</span>{ov.dec&&<> (overridden, system said {DLAB(row.dec)})</>} · {idx>=0?`${idx+1} of ${total} in this list`:'not in the current filter'}</div></div>
      <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><button className="g" style={{margin:0}} onClick={onPrev} disabled={idx<=0} aria-label="Previous candidate">Prev</button><button className="g" style={{margin:0}} onClick={onNext} disabled={idx<0||idx>=total-1} aria-label="Next candidate">Next</button><button ref={closeBtn} className="g" style={{margin:0}} onClick={onClose}>Close</button></div></div>
     <div className="pv-w">
      {(row.reasons.length>0)&&<div className="note" style={{color:'var(--warn)',marginTop:0,borderColor:'var(--warnline)'}}><b>Why a human should look:</b> {row.reasons.join(' ')}</div>}
@@ -47,7 +48,7 @@ export default function HrDrawer({row,idx,total,ov,setOv,onPrev,onNext,onClose,h
         {row.risks.length>0&&<><h5>Flags and risks</h5><div>{row.risks.map((x,i)=><span key={i} className="pill w" style={{marginRight:6}}>{x}</span>)}</div></>}</section>
      </div>
      <section className="hrc" style={{marginTop:12}}><h4>Recruiter controls</h4>
-       <label htmlFor="ovd">Decision</label><select id="ovd" value={ov.dec||''} onChange={e=>setOv({...ov,dec:e.target.value||undefined})}><option value="">Keep system suggestion ({row.dec})</option>{DEC.filter(d=>d!==row.dec).map(d=><option key={d} value={d}>Override to {d}</option>)}</select>
+       <label htmlFor="ovd">Decision</label><select id="ovd" value={ov.dec||''} onChange={e=>setOv({...ov,dec:e.target.value||undefined})}><option value="">Keep system suggestion ({DLAB(row.dec)})</option>{DEC.filter(d=>d!==row.dec).map(d=><option key={d} value={d}>Override to {DLAB(d)}</option>)}</select>
        <label htmlFor="ovn">Recruiter notes (kept in this tab and in a saved run, never sent to AI)</label><textarea id="ovn" style={{minHeight:70,fontFamily:'inherit',fontSize:13}} value={ov.note||''} onChange={e=>setOv({...ov,note:e.target.value})} placeholder="Why you agree or disagree, next step, who to ask..."/>
        <div>{hasFile&&<button className="g" onClick={onOriginal}>View original file</button>}<span className="note" style={{border:0,padding:0}}>Arrow keys move between candidates.</span></div></section>
      <section className="hrc" style={{marginTop:12}}><h4>Full resume text</h4><p className="note fx"><mark className="hl-d">shown in work</mark> <mark className="hl-l">only listed</mark> <mark className="hl-m">numbers</mark></p>

@@ -1,15 +1,17 @@
 'use client';
 import {useState,useEffect} from 'react';
 import {fileText} from '../lib/xlsx';
-import {takeOpen} from '../lib/history';
+import {takeOpen,getSession} from '../lib/history';
+import {uploadStored,takeFile,MAX_STORE} from '../lib/files';
 import {sampleLedger,summarise,FIELDS} from '../lib/finance';
 import {MapPicker,useMapping} from './MapPicker';
 import {inr} from '../lib/util';
-import {profileSheet,profileText,explainRules,kind,num} from '../lib/profile';
+import {profileSheet,profileText,bookText,explainRules,kind,num} from '../lib/profile';
+import {profileBig} from '../lib/bigsheet';
 import {SaveBtn,useAi,AiBox,AiNote,Kpi,Narrate} from './Ui';
 const Bars=({items})=>{const m=Math.max(1,...items.map(x=>x[1]));return(<table><tbody>{items.map(([k,v])=>(<tr key={k}><td>{k}</td><td style={{width:'42%'}}><div className="bg"><div className="bar" style={{width:`${v/m*100}%`}}/></div></td><td>{inr(v)}</td></tr>))}</tbody></table>)};
 export default function Finance(){
-  const [up,setUp]=useState(''),[text,setText]=useState(''),[s,setS]=useState(null),[bad,setBad]=useState(false),[prof,setProf]=useState(null),[auto,setAuto]=useState(false);
+  const [up,setUp]=useState(''),[text,setText]=useState(''),[s,setS]=useState(null),[bad,setBad]=useState(false),[prof,setProf]=useState(null),[prog,setProg]=useState(null),[bigInfo,setBigInfo]=useState(null);
   const ai=useAi(),m=useMapping(text,FIELDS);
   useEffect(()=>{const o=takeOpen('finance');if(o){setText(o.text);setS(summarise(o.text,o.map));setProf(profileSheet(o.text))}},[]);
   const [pend,setPend]=useState(0);
@@ -27,16 +29,34 @@ export default function Finance(){
     s.skipped>0&&`${s.skipped} row${s.skipped>1?'s were':' was'} skipped because the date or amount could not be read.`,
     s.credits>0&&`${s.credits} money-in row${s.credits>1?'s':''} (opposite sign, ${inr(s.creditAmt)}) left out of the spend totals.`,
     s.pend.length&&`${s.pend.length} ${s.pend.length>1?'entries':'entry'} worth ${inr(s.pendAmt)} ${s.pend.length>1?'are':'is'} still pending.`].filter(Boolean);
+  const load=async(f,skipStore)=>{
+      const isX=/\.xlsx$/i.test(f.name),MAX=isX?300*1048576:1024*1048576;
+      if(f.size>MAX){setUp(`That file is ${(f.size/1048576).toFixed(0)} MB. The browser reader handles up to ${isX?300:1024} MB for ${isX?'.xlsx':'.csv'}. Save it as a .csv (for .xlsx) or split it, then try again.`);return}
+      let saved='';const sess=getSession();
+      if(sess&&!skipStore&&f.size<=MAX_STORE){setUp('Saving '+f.name+' to your account...');setProg({bytes:0,total:f.size,rows:0,saving:true});
+        try{await uploadStored(f,x=>setProg({bytes:x.loaded,total:x.total,rows:0,saving:true}));saved=' Saved in your account (see Profile).'}catch(x){saved=' Not saved ('+(x.message||'error')+'), processed in your browser only.'}setProg(null)}
+      else if(sess&&!skipStore&&f.size>MAX_STORE)saved=' Over the 50 MB storage limit, so it was processed in your browser only and not saved.';
+      else if(!sess&&!skipStore)saved=' Processed in your browser only (sign in to keep files).';
+      setS(null);setProf(null);setBad(false);setBigInfo(null);ai.clear();
+      if(f.size>8*1048576){const t0=Date.now();setText('');setUp(f.name+' is large ('+(f.size/1048576).toFixed(0)+' MB). Reading it in pieces in your browser.'+saved);setProg({bytes:0,total:f.size,rows:0});
+        try{const r=await profileBig(f,x=>setProg(p=>({...(p||{}),...x})));setProg(null);
+          if(!r.sheets.length){setBad(true);setUp('');return}
+          const main=[...r.sheets].sort((a,b)=>b.p.rows-a.p.rows)[0];setProf(main.p);setBigInfo({...r,secs:Math.round((Date.now()-t0)/1000),name:f.name,mb:Math.round(f.size/1048576)});
+          setUp(f.name+' read in '+Math.round((Date.now()-t0)/1000)+' s.'+saved);ai.run('sheet',bookText(r.sheets))}
+        catch(x){setProg(null);setUp('Could not read that file: '+(x.message||'unknown error'))}return}
+      try{const t=await fileText(f);setText(t);setPend(1);setUp(f.name+' loaded'+(isX?' (first sheet)':'')+'. Reading it now.'+saved)}catch(x){setUp('Could not read that file: '+(x.message||'unknown error'))}};
+  useEffect(()=>{const f=takeFile();if(f)load(f,true)},[]);
   return(<><h2>Finance: spreadsheet summary</h2>
   <p className="lead">Drop in any spreadsheet. The tool works out what it is, reads the columns, the period and the totals, and explains it in plain words for someone who does not work in finance.</p>
   <div className="grid"><div className="card">
-    <label>Upload CSV or Excel (.xlsx), it explains itself</label><input type="file" accept=".csv,.txt,.xlsx" onChange={async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const t=await fileText(f);setText(t);setS(null);setProf(null);setBad(false);setPend(1);setUp(f.name+' loaded'+(/\.xlsx$/i.test(f.name)?' (first sheet)':'')+'. Reading it now.')}catch(x){setUp('Could not read that file: '+(x.message||'unknown error'))}}}/>{up&&<div className="note">{up}</div>}
-    <AiNote auto what={'only column names and computed numbers such as totals, ranges and counts (no rows, no cell values, no names from inside the sheet)'}/>
+    <label>Upload CSV or Excel (.xlsx), it explains itself</label><input type="file" accept=".csv,.txt,.xlsx" onChange={e=>{const f=e.target.files[0];e.target.value='';if(f)load(f)}}/>{up&&<div className="note" role="status">{up}</div>}{prog&&<div style={{marginTop:8}}><progress style={{width:'100%'}} max={prog.total||1} value={prog.bytes||0} aria-label="Progress"/><div className="note" style={{marginTop:4}}>{prog.saving?`Saving to your account, ${Math.min(100,Math.round((prog.bytes||0)/(prog.total||1)*100))}%.`:<>{prog.sheets>1?`Sheet ${prog.sheetNo} of ${prog.sheets}${prog.sheet?' ('+prog.sheet+')':''}, `:''}{(prog.rows||0).toLocaleString('en-IN')} rows read so far{prog.total?`, ${Math.min(100,Math.round((prog.bytes||0)/prog.total*100))}% of the file`:''}.</>}</div></div>}
+    <div className="note"><b>Privacy:</b> signed in, your file is stored privately in your own account (50 MB per file, 150 MB total) until you delete it in Profile. As a guest, or for bigger files, it is read in your browser only and nothing is stored.</div>
+    <AiNote auto what={'only column names, sheet names and computed numbers such as totals, ranges and counts (no rows, no cell values, nothing typed inside the cells)'}/>
     <label style={{marginTop:14}}>Or paste CSV (first line = headers)</label><textarea value={text} placeholder={"date,category,vendor,amount\n2026-11-09,Software,AWS,12000"} onChange={e=>setText(e.target.value)}/>
     <details style={{marginTop:8}}><summary>Spend analysis columns (auto-detected, change if wrong)</summary><MapPicker fields={FIELDS} m={m}/></details>
     <button className="g" onClick={()=>{if(text.trim()&&!confirm("Replace your ledger with the sample?"))return;const t=sampleLedger();setText(t);run(t,{date:0,category:1,vendor:2,amount:3,status:4},true)}}>Try with a sample ledger</button>
     <button className="p" onClick={()=>run(text,m.map,true)}>Explain this sheet</button>
-    <button className="g" disabled={!prof||ai.busy} onClick={()=>ai.run('sheet',profileText(prof,s?aggOf(s):''))}>{ai.busy?'Working...':'Explain again with AI'}</button>
+    <button className="g" disabled={!prof||ai.busy} onClick={()=>ai.run('sheet',bigInfo?bookText(bigInfo.sheets):profileText(prof,s?aggOf(s):''))}>{ai.busy?'Working...':'Explain again with AI'}</button>
     <SaveBtn tab="finance" disabled={!s} build={()=>({payload:{text:m.text,map:m.map},title:`Ledger summary ${s.rows.length} entries`,summary:`${inr(s.tot)} total, ${s.outliers.length} outliers, ${s.dups.length} duplicates`})}/>
     <p className="note">The sample ledger (optional) is made up. Needs a date and an amount column; dates like 2026-11-09 or 09/11/2026 (day first) are read. Spend is treated as positive, and a statement of all negatives is flipped. The file is read in your browser. The sheet profile and the explanation are worked out here; only the numbers described in the AI note go to AI.</p></div>
   <div>{bad&&<div className="card">This does not look like a table. It needs a header row and at least one row of data below it. Check the file or paste it again.</div>}
@@ -44,6 +64,7 @@ export default function Finance(){
     {ai.busy&&<div className="think" role="status"><i/><i/><i/> Reading the columns and numbers, then writing it up for you...</div>}
     {!ai.busy&&ai.out&&ai.out.ok&&<><div className="tag">Explained by AI from the sheet's column names and totals</div><div className="ai" style={{marginTop:6}}><Narrate text={ai.out.text}/></div></>}
     {!ai.busy&&!(ai.out&&ai.out.ok)&&<><div className="tag">{ai.out?'AI did not answer, so this is the rules-based explanation':'Rules-based explanation (press Explain again for the AI version)'}</div><ul style={{margin:'8px 0 0',paddingLeft:18}}>{explainRules(prof).map((l,i)=><li key={i}>{l}</li>)}</ul></>}
+    {bigInfo&&<div className="note" style={{marginTop:10}}><b>Large file:</b> {bigInfo.name} ({bigInfo.mb} MB) was read in {bigInfo.secs} s, {bigInfo.rows.toLocaleString('en-IN')} rows{bigInfo.sheets.length>1?` across ${bigInfo.sheets.length} sheets: ${bigInfo.sheets.map(x=>`${x.name} (${x.p.rows.toLocaleString('en-IN')})`).join(', ')}`:''}. The columns and numbers below describe the biggest sheet{bigInfo.sheets.length>1?' ('+[...bigInfo.sheets].sort((a,b)=>b.p.rows-a.p.rows)[0].name+')':''}; the explanation covers every sheet. Row-by-row spend charts are skipped for files this large.{bigInfo.capped?' Reading stopped at the safety limit, so the numbers cover the rows read.':''}{bigInfo.note?' '+bigInfo.note:''}{bigInfo.sheetsSkipped?` ${bigInfo.sheetsSkipped} more sheet(s) were not read.`:''}</div>}
     <details style={{marginTop:10}}><summary>Columns found ({prof.cols.length})</summary><div className="scroll" style={{maxHeight:260}}><table><thead><tr><th>Column</th><th>Looks like</th><th>Filled</th><th>Detail</th></tr></thead><tbody>{prof.cols.map(c=>(<tr key={c.name}><td>{c.name}</td><td>{kind[c.type]}</td><td>{Math.round(c.filled/prof.rows*100)}%</td><td className="msg">{c.type==='number'?`total ${num(c.sum)}, median ${num(c.median)}`:c.type==='date'?`${c.min} to ${c.max}`:c.type==='category'?c.distinct===1?"one value":`${c.distinct} labels`:c.type==='id'?'all different':c.type==='text'?`${c.distinct} different`:''}</td></tr>))}</tbody></table></div></details></div>}
   {s&&<><div className="kpis"><Kpi v={inr(s.tot)} l="total"/><Kpi v={s.outliers.length} l="outliers"/><Kpi v={s.dups.length} l="duplicates"/><Kpi v={inr(s.pendAmt)} l="pending"/></div>
     <div className="card" style={{marginBottom:14}}><b>Spend readout (rules)</b><ul style={{margin:'8px 0 0',paddingLeft:18}}>{lines.map((l,i)=><li key={i}>{l}</li>)}</ul></div>

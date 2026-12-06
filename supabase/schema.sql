@@ -26,3 +26,4 @@ do $$ begin alter table public.runs add constraint runs_payload_size check (payl
 drop policy if exists "own delete" on public.runs;
 create policy "own delete" on public.runs for delete to authenticated using (user_id = auth.uid());
 grant delete on public.runs to authenticated;
+-- Stored files (added later). Private bucket, 50 MB per file (free plan cap), 150 MB per account, own-folder policies.

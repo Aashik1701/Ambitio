@@ -5,10 +5,11 @@ import Sales from '../components/Sales';
 import Hr from '../components/Hr';
 import Finance from '../components/Finance';
 import Overview from '../components/Overview';
+import Profile from '../components/Profile';
 import AuthGate from '../components/AuthGate';
 import {getSession,setSession} from '../lib/history';
 import {ThemeToggle} from '../components/Ui';
-const TABS=[['ov','Overview','All four at a glance',Overview],['mk','Marketing','Content ideas',Marketing],['sl','Sales','Lead follow-up',Sales],['hr','HR','Resume screening',Hr],['fn','Finance','Spreadsheet summary',Finance]];
+const TABS=[['ov','Overview','All four at a glance',Overview],['mk','Marketing','Content ideas',Marketing],['sl','Sales','Lead follow-up',Sales],['hr','HR','Resume screening',Hr],['fn','Finance','Spreadsheet summary',Finance],['pf','Profile','Account and data',Profile]];
 export default function Page(){
   const [t,setT]=useState('ov'),[ai,setAi]=useState(false),[sess,setSess]=useState(null),[gate,setGate]=useState('loading'),[avail,setAvail]=useState(false),[rec,setRec]=useState(null);
   useEffect(()=>{const h=location.hash.slice(1);if(TABS.some(x=>x[0]===h))setT(h);fetch('/api/ai').then(r=>r.json()).then(j=>setAi(j.ai)).catch(()=>{});
@@ -25,5 +26,5 @@ export default function Page(){
     <nav className="navb" aria-label="Tools">{TABS.map(([k,n,s])=>(<button key={k} aria-current={t===k?'page':undefined} className={t===k?'on':''} onClick={()=>pick(k)}>{n}<small>{s}</small></button>))}</nav>
     <div className="mode" style={{marginBottom:10}}>{sess?<>Signed in as<br/><b>{sess.email}</b><br/><a href="#" onClick={e=>{e.preventDefault();setSession(null);sessionStorage.removeItem('ops-guest');setGate('gate')}}>Sign out</a></>:<>Guest mode<br/><a href="#" onClick={e=>{e.preventDefault();sessionStorage.removeItem('ops-guest');setGate('gate')}}>Sign in or create account</a></>}</div>
     <div className="mode"><span className={'dot'+(ai?' on':'')}/>{ai?'AI polish: on':'AI polish: off (rules only)'}</div></aside>
-    <main id="main" key={t}><Cur go={pick}/></main></div>);
+    <main id="main" key={t}><Cur go={pick} onSignIn={()=>{sessionStorage.removeItem('ops-guest');setGate('gate')}} onSignOut={()=>{setSession(null);sessionStorage.removeItem('ops-guest');setGate('gate')}}/></main></div>);
 }

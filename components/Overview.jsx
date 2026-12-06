@@ -16,9 +16,11 @@ export default function Overview({go}){
   const del=async r=>{if(!confirm('Delete this saved run?'))return;const ok=await deleteRun(r);setMsg(ok?'Deleted.':'Could not delete that run.');listRuns().then(setH)};
   const load=()=>{const L=rankLeads(sampleLeads(),{name:0,country:1,stage:2,days:3,budget:4,opens:5,topic:6}),R=screen(SAMPLE_JD,SAMPLE_RESUMES),F=summarise(sampleLedger(),{date:0,category:1,vendor:2,amount:3,status:4});
     setD({ideas:generateIdeas(EXAMPLE_BRIEF,GOALS[0]).length,calls:L.filter(x=>x.pri==='Call today').length,leads:L.length,short:R.filter(x=>x.dec==='Shortlist').length,human:R.filter(x=>x.dec==='Human review').length,res:R.length,tot:F.tot,flags:F.outliers.length+F.dups.length})};
-  return(<><h2>Overview</h2>
-  <p className="lead">Four teams, four tools. Run all four on sample data in one click, or open a tab and use your own files.</p>
-  <div className="note" style={{marginTop:0,marginBottom:12}}><b>Start:</b> open a tab, paste or upload your own data, press the green button. Want a look first? The button below runs all four tools on made-up sample data.</div>
+  const DOORS=[['mk','Marketing','Describe the brand','30 posts planned for the month, week by week.'],['sl','Sales','Drop in your leads','Who to call today, and what to say.'],['hr','HR','Upload the resumes','Scored, explained, with the real file one click away.'],['fn','Finance','Upload any spreadsheet','It works out what it is and explains it in plain words.']];
+  return(<><section className="hero"><p className="eyebrow">Ops Desk for Ambitio</p><h2>Bring a real file. Get a clear answer.</h2>
+  <p className="lead">Four everyday jobs, one place. Each tool reads what you give it, shows its working, and says plainly when a person should take a look.</p>
+  <div className="doors">{DOORS.map(([k,n,t,d],i)=>(<button key={k} className="door" style={{'--i':i}} onClick={()=>go(k)}><span className="dn">{String(i+1).padStart(2,'0')}</span><b>{n}</b><span className="dt">{t}</span><span className="dd">{d}</span><span className="go" aria-hidden="true">Start →</span></button>))}</div></section>
+  <div className="note" style={{marginTop:12,marginBottom:12}}>Want a look first? This runs all four tools on made-up sample data. Your own files always come first.</div>
   <button className="p" style={{marginTop:0}} onClick={load}>Run all four on sample data</button>
   <div className="kpis" style={{marginTop:16}}>
     <Kpi v={d?d.ideas:'-'} l="content ideas (marketing)"/><Kpi v={d?`${d.calls} of ${d.leads}`:'-'} l="leads to call today (sales)"/>

@@ -6,7 +6,7 @@ import {sampleLedger,summarise,FIELDS} from '../lib/finance';
 import {MapPicker,useMapping} from './MapPicker';
 import {inr} from '../lib/util';
 import {profileSheet,profileText,explainRules,kind,num} from '../lib/profile';
-import {SaveBtn,useAi,AiBox,AiNote,Kpi} from './Ui';
+import {SaveBtn,useAi,AiBox,AiNote,Kpi,Narrate} from './Ui';
 const Bars=({items})=>{const m=Math.max(1,...items.map(x=>x[1]));return(<table><tbody>{items.map(([k,v])=>(<tr key={k}><td>{k}</td><td style={{width:'42%'}}><div className="bg"><div className="bar" style={{width:`${v/m*100}%`}}/></div></td><td>{inr(v)}</td></tr>))}</tbody></table>)};
 export default function Finance(){
   const [up,setUp]=useState(''),[text,setText]=useState(''),[s,setS]=useState(null),[bad,setBad]=useState(false),[prof,setProf]=useState(null),[auto,setAuto]=useState(false);
@@ -42,7 +42,7 @@ export default function Finance(){
   <div>{bad&&<div className="card">This does not look like a table. It needs a header row and at least one row of data below it. Check the file or paste it again.</div>}
   {prof&&<div className="card" style={{marginBottom:14}} aria-live="polite"><b>What this sheet is</b>
     {ai.busy&&<div className="think" role="status"><i/><i/><i/> Reading the columns and numbers, then writing it up for you...</div>}
-    {!ai.busy&&ai.out&&ai.out.ok&&<><div className="tag">Explained by AI from the sheet's column names and totals</div><div className="ai" style={{marginTop:6}}>{ai.out.text}</div></>}
+    {!ai.busy&&ai.out&&ai.out.ok&&<><div className="tag">Explained by AI from the sheet's column names and totals</div><div className="ai" style={{marginTop:6}}><Narrate text={ai.out.text}/></div></>}
     {!ai.busy&&!(ai.out&&ai.out.ok)&&<><div className="tag">{ai.out?'AI did not answer, so this is the rules-based explanation':'Rules-based explanation (press Explain again for the AI version)'}</div><ul style={{margin:'8px 0 0',paddingLeft:18}}>{explainRules(prof).map((l,i)=><li key={i}>{l}</li>)}</ul></>}
     <details style={{marginTop:10}}><summary>Columns found ({prof.cols.length})</summary><div className="scroll" style={{maxHeight:260}}><table><thead><tr><th>Column</th><th>Looks like</th><th>Filled</th><th>Detail</th></tr></thead><tbody>{prof.cols.map(c=>(<tr key={c.name}><td>{c.name}</td><td>{kind[c.type]}</td><td>{Math.round(c.filled/prof.rows*100)}%</td><td className="msg">{c.type==='number'?`total ${num(c.sum)}, median ${num(c.median)}`:c.type==='date'?`${c.min} to ${c.max}`:c.type==='category'?c.distinct===1?"one value":`${c.distinct} labels`:c.type==='id'?'all different':c.type==='text'?`${c.distinct} different`:''}</td></tr>))}</tbody></table></div></details></div>}
   {s&&<><div className="kpis"><Kpi v={inr(s.tot)} l="total"/><Kpi v={s.outliers.length} l="outliers"/><Kpi v={s.dups.length} l="duplicates"/><Kpi v={inr(s.pendAmt)} l="pending"/></div>

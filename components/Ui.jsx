@@ -10,9 +10,20 @@ export function useAi(){
     setBusy(false)}
   return {busy,out,run,clear:()=>setOut(null)};
 }
-export const Kpi=({v,l})=>(<div className="kpi"><b>{v}</b><span>{l}</span></div>);
+const still=()=>typeof window==='undefined'||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function useCount(v){const [x,setX]=useState(v);
+  useEffect(()=>{if(typeof v!=='number'||!isFinite(v)||still()){setX(v);return}let raf,t0;const d=700,f=t=>{t0=t0||t;const k=Math.min(1,(t-t0)/d);setX(Math.round(v*(1-Math.pow(1-k,3))));if(k<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f);return()=>cancelAnimationFrame(raf)},[v]);return x}
+export const Kpi=({v,l})=>{const x=useCount(v);return(<div className="kpi"><b aria-label={String(v)}>{x}</b><span>{l}</span></div>)};
+// Renders **bold** from AI text without HTML injection.
+export const rich=t=>String(t).split(/\*\*(.+?)\*\*/g).map((p,i)=>i%2?<b key={i}>{p}</b>:p);
+// Words appear one after another so a result reads like it is being explained. Full text is always there for screen readers, and for people who prefer reduced motion.
+export function Narrate({text}){
+  const words=String(text).split(/(\s+)/),[n,setN]=useState(still()?words.length:0);
+  useEffect(()=>{if(still()){setN(words.length);return}setN(0);const step=Math.max(1,Math.ceil(words.length/70));let i=0;const id=setInterval(()=>{i+=step;setN(i);if(i>=words.length)clearInterval(id)},22);return()=>clearInterval(id)},[text]);
+  const shown=words.slice(0,n).join('');
+  return(<><span className="sr-only">{rich(text)}</span><span aria-hidden="true">{rich(shown)}{n<words.length&&<span className="caret"/>}</span></>)}
 export function readFiles(e,cb){[...e.target.files].forEach(f=>{const r=new FileReader();r.onload=()=>cb(r.result,f.name);r.readAsText(f)})}
-export const AiBox=({ai})=>ai.out?(<div className="ai" style={ai.out.ok?{}:{background:'var(--warnbg)',borderColor:'var(--warnline)'}}>{ai.out.text}</div>):null;
+export const AiBox=({ai})=>ai.out?(<div className="ai" style={ai.out.ok?{}:{background:'var(--warnbg)',borderColor:'var(--warnline)'}}>{ai.out.ok?<Narrate text={ai.out.text}/>:ai.out.text}</div>):null;
 import {saveRun} from '../lib/history';
 export function SaveBtn({tab,build,disabled}){
   const [msg,setMsg]=useState('');

@@ -146,8 +146,8 @@ tbody tr:hover{background:rgba(148,160,181,.07)}
  .shell.mini .brand::before{content:'OD';font-size:15px;font-weight:800;letter-spacing:-.02em}
  .shell.mini .brand::after{margin:0}
  .shell.mini .sub,.shell.mini .mode{display:none}
- .shell.mini .themebtn{font-size:0;width:40px;height:36px;margin:0 auto 8px;padding:0;text-align:center}
- .shell.mini .themebtn::after{content:'◐';font-size:16px}
+ .shell.mini aside .themebtn{font-size:0;width:40px;height:36px;margin:0 auto 8px;padding:0;text-align:center}
+ .shell.mini aside .themebtn::after{content:'◐';font-size:16px}
  .shell.mini .navb button{justify-content:center;padding:11px 0;position:relative}
  .shell.mini .navb button .nl,.shell.mini .navb button small{display:none}
  .shell.mini .navb button::after{content:attr(data-tip);position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);background:var(--ink);color:var(--bg);padding:5px 10px;border-radius:7px;font-size:12px;font-weight:500;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:40}

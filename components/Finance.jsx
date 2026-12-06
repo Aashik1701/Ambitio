@@ -2,7 +2,8 @@
 import {useState,useEffect} from 'react';
 import {fileText} from '../lib/xlsx';
 import {takeOpen,getSession} from '../lib/history';
-import {uploadStored,takeFile,MAX_STORE} from '../lib/files';
+import {uploadStored,takeFile,MAX_STORE,accountApi,downloadStored} from '../lib/files';
+import {getSum,putSum,delSum,keepOnly} from '../lib/cache';
 import {sampleLedger,summarise,FIELDS} from '../lib/finance';
 import {MapPicker,useMapping} from './MapPicker';
 import {inr} from '../lib/util';
@@ -13,7 +14,11 @@ import Dashboard,{dashText} from './Dashboard';
 const Bars=({items})=>{const m=Math.max(1,...items.map(x=>x[1]));return(<table><tbody>{items.map(([k,v])=>(<tr key={k}><td>{k}</td><td style={{width:'42%'}}><div className="bg"><div className="bar" style={{width:`${v/m*100}%`}}/></div></td><td>{inr(v)}</td></tr>))}</tbody></table>)};
 export default function Finance(){
   const [up,setUp]=useState(''),[text,setText]=useState(''),[s,setS]=useState(null),[bad,setBad]=useState(false),[prof,setProf]=useState(null),[prog,setProg]=useState(null),[bigInfo,setBigInfo]=useState(null),[diag,setDiag]=useState(null),[badMsg,setBadMsg]=useState('');
+  const [recent,setRecent]=useState(null),[cached,setCached]=useState({}),[cur,setCur]=useState(null),[rmsg,setRmsg]=useState(''),[rbusy,setRbusy]=useState('');
   const ai=useAi(),aiDash=useAi(),m=useMapping(text,FIELDS);
+  const sess0=typeof window!=='undefined'?getSession():null;
+  const loadRecent=async()=>{const se=getSession();if(!se){setRecent(null);return}try{const j=await accountApi('/api/files');if(j.mode==='supabase'){setRecent(j.files);await keepOnly(se.email,j.files.map(f=>f.id));const c={};for(const f of j.files){const v=await getSum(se.email,f.id);if(v)c[f.id]={rows:v.rows,at:v.at}}setCached(c)}else setRecent([])}catch{setRecent([])}};
+  useEffect(()=>{loadRecent()},[]);
   useEffect(()=>{const o=takeOpen('finance');if(o){setText(o.text);setS(summarise(o.text,o.map));setProf(profileSheet(o.text))}},[]);
   const [pend,setPend]=useState(0);
   useEffect(()=>{if(pend&&text.trim()){run(text,m.map,true);setPend(0)}},[pend,m.text]);
@@ -30,30 +35,46 @@ export default function Finance(){
     s.skipped>0&&`${s.skipped} row${s.skipped>1?'s were':' was'} skipped because the date or amount could not be read.`,
     s.credits>0&&`${s.credits} money-in row${s.credits>1?'s':''} (opposite sign, ${inr(s.creditAmt)}) left out of the spend totals.`,
     s.pend.length&&`${s.pend.length} ${s.pend.length>1?'entries':'entry'} worth ${inr(s.pendAmt)} ${s.pend.length>1?'are':'is'} still pending.`].filter(Boolean);
-  const load=async(f,skipStore)=>{
+  const load=async(f,skipStore,fid)=>{
       const isX=/\.xlsx$/i.test(f.name),MAX=isX?300*1048576:1024*1048576;
       if(f.size>MAX){setUp(`That file is ${(f.size/1048576).toFixed(0)} MB. The browser reader handles up to ${isX?300:1024} MB for ${isX?'.xlsx':'.csv'}. Save it as a .csv (for .xlsx) or split it, then try again.`);return}
       let saved='';const sess=getSession();
       if(sess&&!skipStore&&f.size<=MAX_STORE){setUp('Saving '+f.name+' to your account...');setProg({bytes:0,total:f.size,rows:0,saving:true});
-        try{await uploadStored(f,x=>setProg({bytes:x.loaded,total:x.total,rows:0,saving:true}));saved=' Saved in your account (see Profile).'}catch(x){saved=' Not saved ('+(x.message||'error')+'), processed in your browser only.'}setProg(null)}
+        try{fid=await uploadStored(f,x=>setProg({bytes:x.loaded,total:x.total,rows:0,saving:true}));saved=' Saved in your account (see Recent files above).';loadRecent()}catch(x){saved=' Not saved ('+(x.message||'error')+'), processed in your browser only.'}setProg(null)}
       else if(sess&&!skipStore&&f.size>MAX_STORE)saved=' Over the 500 MB storage limit, so it was processed in your browser only and not saved.';
       else if(!sess&&!skipStore)saved=' Processed in your browser only (sign in to keep files).';
-      setS(null);setProf(null);setBad(false);setBadMsg('');setBigInfo(null);setDiag(null);ai.clear();
+      fid=fid||f.storedId||null;setCur({name:f.name,size:f.size,id:fid});setS(null);setProf(null);setBad(false);setBadMsg('');setBigInfo(null);setDiag(null);ai.clear();
       if(f.size>8*1048576){const t0=Date.now();setText('');setUp(f.name+' is large ('+(f.size/1048576).toFixed(0)+' MB). Reading it in pieces in your browser.'+saved);setProg({bytes:0,total:f.size,rows:0});
         try{const r=await profileBig(f,x=>setProg(p=>({...(p||{}),...x})));setProg(null);
           if(!r.sheets.length){setDiag({file:f.name,browser:browserLabel(),phone:isPhone(),...(r.diag||{kind:'csv',bytes:f.size,rows:r.rows})});
             if(isPhone()){setBadMsg('No table could be read on this phone. Large workbooks often exceed a phone browser\'s memory. Open this page on a laptop (Chrome, Edge or Safari) and try the same file there. What the reader saw on this phone is below.');}
             else{setBadMsg('This does not look like a table. It needs a header row and at least one row of data below it. What the reader saw is below.')}
             setBad(true);setUp('');return}
-          const main=[...r.sheets].sort((a,b)=>b.p.rows-a.p.rows)[0];setProf(main.p);setBigInfo({...r,secs:Math.round((Date.now()-t0)/1000),name:f.name,mb:Math.round(f.size/1048576)});
+          const main=[...r.sheets].sort((a,b)=>b.p.rows-a.p.rows)[0];setProf(main.p);const bi={...r,secs:Math.round((Date.now()-t0)/1000),name:f.name,mb:Math.round(f.size/1048576)};setBigInfo(bi);if(sess&&fid){putSum(sess.email,fid,{name:f.name,size:f.size,rows:r.rows,at:Date.now(),prof:main.p,info:bi}).then(ok=>{if(ok)setCached(c=>({...c,[fid]:{rows:r.rows,at:Date.now()}}))})}
           setUp(f.name+' read in '+Math.round((Date.now()-t0)/1000)+' s.'+saved);ai.run('sheet',bookText(r.sheets))}
         catch(x){setProg(null);const d=x.diag||{kind:'unknown',bytes:f.size,error:String(x.message||x)};setDiag({file:f.name,browser:browserLabel(),phone:isPhone(),...d});
           if(isPhone())setUp('This phone could not finish reading the file (stopped while '+(d.stage||'reading')+'). A workbook this size often exceeds a phone browser\'s memory. Open this page on a laptop (Chrome, Edge or Safari) and try the same file there. Details below.');
           else setUp('Could not read that file: '+(x.message||'unknown error')+' Details below.')}return}
       try{const t=await fileText(f);setText(t);setPend(1);setUp(f.name+' loaded'+(isX?' (first sheet)':'')+'. Reading it now.'+saved)}catch(x){setUp('Could not read that file: '+(x.message||'unknown error'))}};
   useEffect(()=>{const f=takeFile();if(f)load(f,true)},[]);
+  const openRecent=async(f,fresh)=>{const se=getSession();if(!se)return;setRbusy('o'+f.id);setRmsg('');
+    try{if(!fresh){const v=await getSum(se.email,f.id);if(v&&v.prof&&v.info){setCur({name:f.name,size:+f.size_bytes,id:f.id});setS(null);setBad(false);setBadMsg('');setDiag(null);setText('');ai.clear();setProf(v.prof);setBigInfo(v.info);setUp(f.name+' opened from the saved summary (no re-upload, no re-read).');ai.run('sheet',bookText(v.info.sheets));setRbusy('');return}}
+      setUp('Opening '+f.name+' from your account...');setProg({bytes:0,total:+f.size_bytes,rows:0,saving:true});
+      const file=await downloadStored(f.id,x=>setProg({bytes:x.loaded,total:x.total,rows:0,saving:true}));setProg(null);await load(file,true,f.id)}
+    catch(e){setProg(null);setRmsg('Could not open it: '+(e.message||'error'))}setRbusy('')};
+  const delRecent=async f=>{const se=getSession();if(!se||!confirm('Delete '+f.name+' from your account? This also removes its saved summary.'))return;setRbusy('d'+f.id);setRmsg('');
+    try{const r=await accountApi('/api/files?id='+f.id,{method:'DELETE'});if(r.error)setRmsg(r.error);else{await delSum(se.email,f.id);setRmsg('Deleted '+f.name+'.');if(cur&&cur.id===f.id){setCur(null)}await loadRecent()}}catch(e){setRmsg(e.message)}setRbusy('')};
+  const fmb=n=>n>=1048576?(n/1048576).toFixed(n>=10485760?0:1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+  const fwhen=d=>d?new Date(d).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
   return(<><h2>Finance: spreadsheet summary</h2>
   <p className="lead">Drop in any spreadsheet. The tool works out what it is, reads the columns, the period and the totals, and explains it in plain words for someone who does not work in finance.</p>
+  <div className="card" style={{marginBottom:14}}><b>Recent files</b>
+    {!sess0&&<div className="note" style={{marginTop:6}}>{cur?<>Current file in this session: <b>{cur.name}</b> ({fmb(cur.size)}). </>:'No file open. '}Guests only see the file they are working on now. Sign in to keep a list of past files and reopen any of them in one click.</div>}
+    {sess0&&recent===null&&<div className="note" role="status">Loading your files...</div>}
+    {sess0&&recent&&!recent.length&&<div className="note" style={{marginTop:6}}>No stored files yet. Files you upload here while signed in appear in this list.</div>}
+    {sess0&&recent&&recent.length>0&&<div className="scroll" style={{maxHeight:260,marginTop:6}}><table><thead><tr><th>File</th><th>Added</th><th>Size</th><th>Rows</th><th></th></tr></thead><tbody>{recent.map(f=>{const c=cached[f.id];return(<tr key={f.id} className={cur&&cur.id===f.id?'on':''}><td>{f.name}{c&&<> <span className="pill g" title="A saved summary exists in this browser, so it opens instantly">summary saved</span></>}</td><td>{fwhen(f.created_at)}</td><td>{fmb(Number(f.size_bytes))}</td><td>{c&&c.rows?c.rows.toLocaleString('en-IN'):'-'}</td><td style={{whiteSpace:'nowrap'}}><button className="p" disabled={!!rbusy||!!prog} onClick={()=>openRecent(f)}>{rbusy==='o'+f.id?'Opening...':'Open'}</button>{c&&<button className="g" disabled={!!rbusy||!!prog} title="Read the file again and rebuild the summary" onClick={()=>openRecent(f,true)}>Refresh</button>}<button className="g dg" disabled={!!rbusy} onClick={()=>delRecent(f)}>Delete</button></td></tr>)})}</tbody></table></div>}
+    {rmsg&&<div className="note" role="status" style={{marginTop:6}}>{rmsg}</div>}
+    <div className="note">Opening a file with a saved summary is instant. Without one, the file is fetched from your account and read again once. Summaries hold only column names, counts and totals, are kept in this browser, and are deleted with the file.</div></div>
   <div className="grid"><div className="card">
     <label>Upload CSV or Excel (.xlsx), it explains itself</label><input type="file" accept=".csv,.txt,.xlsx" onChange={e=>{const f=e.target.files[0];e.target.value='';if(f)load(f)}}/>{up&&<div className="note" role="status">{up}</div>}{prog&&<div style={{marginTop:8}}><progress style={{width:'100%'}} max={prog.total||1} value={prog.bytes||0} aria-label="Progress"/><div className="note" style={{marginTop:4}}>{prog.saving?`Saving to your account, ${Math.min(100,Math.round((prog.bytes||0)/(prog.total||1)*100))}%. Large files are saved in parts, please keep this tab open.`:<>{prog.sheets>1?`Sheet ${prog.sheetNo} of ${prog.sheets}${prog.sheet?' ('+prog.sheet+')':''}, `:''}{(prog.rows||0).toLocaleString('en-IN')} rows read so far{prog.total?`, ${Math.min(100,Math.round((prog.bytes||0)/prog.total*100))}% of the file`:''}.</>}</div></div>}
     <div className="note"><b>Privacy:</b> signed in, your file is stored privately in your own account (up to 500 MB per account, kept in parts) until you delete it in Profile. As a guest, or for bigger files, it is read in your browser only and nothing is stored.</div>

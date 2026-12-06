@@ -3,6 +3,7 @@ import {useState,useEffect,useCallback} from 'react';
 import {getSession,setSession,getRunInputs,stashOpen,deleteRun} from '../lib/history';
 import {accountApi,downloadStored,stashFile} from '../lib/files';
 import {ThemeToggle} from './Ui';
+import {delSum,keepOnly} from '../lib/cache';
 const TK={marketing:'mk',sales:'sl',hr:'hr',finance:'fn'};
 const mb=n=>n>=1048576?(n/1048576).toFixed(n>=10485760?0:1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const when=d=>d?new Date(d).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
@@ -24,11 +25,11 @@ export default function Profile({go,onSignOut,onSignIn}){
     <div className="card" style={{maxWidth:520,marginTop:14}}><b>Appearance</b><div style={{marginTop:8}}><ThemeToggle/></div></div></>);
   const used=d?d.files.reduce((a,f)=>a+Number(f.size_bytes),0):0;
   const act=async(key,fn,ok)=>{setBusy(key);setMsg('');setErr('');try{const r=await fn();if(r&&r.error){setErr(r.error)}else{setMsg(ok(r))}}catch(e){setErr(e.message)}setBusy('');await load()};
-  const delFile=f=>act('f'+f.id,()=>accountApi('/api/files?id='+f.id,{method:'DELETE'}),r=>r.deleted?`Deleted ${f.name}.`:'That file was already gone.');
+  const delFile=f=>act('f'+f.id,async()=>{const r=await accountApi('/api/files?id='+f.id,{method:'DELETE'});if(!r.error)await delSum(sess.email,f.id);return r},r=>r.deleted?`Deleted ${f.name}.`:'That file was already gone.');
   const delRun=r=>act('r'+r.id,async()=>{const ok=await deleteRun(r);return ok?{}:{error:'Could not delete that run.'}},()=>'Run deleted.');
   const openRun=async r=>{const p=await getRunInputs(r);if(!p){setMsg('Inputs for that run were not stored.');return}stashOpen(r.tab,p);go(TK[r.tab])};
   const openFile=async f=>{setBusy('o'+f.id);setMsg('');setErr('');setProg({loaded:0,total:+f.size_bytes});try{const file=await downloadStored(f.id,x=>setProg(x));stashFile(file);setProg(null);setBusy('');go('fn')}catch(e){setProg(null);setErr('Could not open it: '+e.message);setBusy('')}};
-  const wipe=scope=>act('w'+scope,async()=>{const r=await accountApi('/api/account',{method:'DELETE',body:JSON.stringify({scope})});if(!r.error&&scope==='account'){setSession(null);sessionStorage.removeItem('ops-guest');onSignOut(true)}return r},r=>scope==='files'?`Deleted ${r.files} file${r.files===1?'':'s'}.`:scope==='runs'?`Deleted ${r.runs} saved run${r.runs===1?'':'s'}.`:`Deleted ${r.files} file${r.files===1?'':'s'} and ${r.runs} run${r.runs===1?'':'s'}.`);
+  const wipe=scope=>act('w'+scope,async()=>{const r=await accountApi('/api/account',{method:'DELETE',body:JSON.stringify({scope})});if(!r.error&&(scope==='files'||scope==='all'||scope==='account'))await keepOnly(sess.email,[]);if(!r.error&&scope==='account'){setSession(null);sessionStorage.removeItem('ops-guest');onSignOut(true)}return r},r=>scope==='files'?`Deleted ${r.files} file${r.files===1?'':'s'}.`:scope==='runs'?`Deleted ${r.runs} saved run${r.runs===1?'':'s'}.`:`Deleted ${r.files} file${r.files===1?'':'s'} and ${r.runs} run${r.runs===1?'':'s'}.`);
   return(<><h2>Profile</h2><p className="lead">Your account, what is stored in it, and how to remove it.</p>
     {err&&<div className="note" role="alert" style={{borderColor:'var(--warn)',color:'var(--warn)',marginBottom:12}}>{err}</div>}{msg&&<div className="note" role="status" style={{marginBottom:12}}>{msg}</div>}
     <div className="pgrid">

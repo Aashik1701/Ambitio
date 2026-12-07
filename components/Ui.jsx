@@ -26,8 +26,13 @@ export function readFiles(e,cb){[...e.target.files].forEach(f=>{const r=new File
 export const AiBox=({ai})=>ai.out?(<div className="ai" style={ai.out.ok?{}:{background:'var(--warnbg)',borderColor:'var(--warnline)'}}>{ai.out.ok?<Narrate text={ai.out.text}/>:ai.out.text}</div>):null;
 import {saveRun} from '../lib/history';
 export function SaveBtn({tab,build,disabled,done,onSaved}){
-  const [msg,setMsg]=useState('');
-  return(<><button className="g" disabled={disabled||done} onClick={async()=>{const r=await saveRun({tab,...build()});setMsg((r.mode==='supabase'?'Saved to your account.':'Saved in this browser (guest mode).')+(r.inputs?' Your inputs are saved too, so you can reopen it from Overview.':r.big?' Inputs were too large to store, only the summary was saved.':''));onSaved&&onSaved()}}>{done?'Already saved':'Save this run'}</button>{msg&&<div className="note">{msg}</div>}</>);
+  const [toast,setToast]=useState('');
+  useEffect(()=>{if(!toast)return;const id=setTimeout(()=>setToast(''),6000);return()=>clearTimeout(id)},[toast]);
+  const save=async()=>{const r=await saveRun({tab,...build()});
+    setToast((r.mode==='supabase'?'Saved to your account. Find it on Overview > Saved runs.':'Saved to this browser. Find it on Overview > Saved runs.')+(r.inputs?' Your inputs are saved too, so you can reopen it from there.':r.big?' Inputs were too large to store, only the summary was saved.':''));
+    onSaved&&onSaved()};
+  return(<><button className="g" disabled={disabled||done} onClick={save}>{done?'Already saved':'Save this run'}</button>
+    {toast&&<div className="note" role="status" style={{position:'fixed',right:16,bottom:16,maxWidth:320,zIndex:60,background:'var(--card)',margin:0}}>{toast}</div>}</>);
 }
 export const AiNote=({what,auto})=>(<div className="note" style={{background:'var(--warnbg)',borderColor:'var(--warnline)'}}><b>{auto?'Automatic AI step:':'Before you click:'}</b> {auto?'when you upload a sheet, this sends':'this sends'} {what} to Groq (free tier), or to Google Gemini if Groq is busy. Groq says it does not keep inputs by default. Google may use free-tier inputs to improve its products. AI can add details that are not true, so read the result before using it. Do not include confidential or personal data. Uploaded files and table rows are never sent to AI. Everything else on this page runs in your browser.</div>);
 

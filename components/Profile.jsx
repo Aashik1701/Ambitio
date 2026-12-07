@@ -1,6 +1,6 @@
 'use client';
 import {useState,useEffect,useCallback} from 'react';
-import {getSession,setSession,getRunInputs,stashOpen,deleteRun} from '../lib/history';
+import {getSession,setSession,getRunInputs,stashOpen,deleteRun,clearLocalRuns} from '../lib/history';
 import {accountApi,downloadStored,stashFile} from '../lib/files';
 import {ThemeToggle} from './Ui';
 import {delSum,keepOnly} from '../lib/cache';
@@ -21,7 +21,8 @@ export default function Profile({go,onSignOut,onSignIn}){
   useEffect(()=>{const s=getSession();setSess(s);setReady(true);if(s)load()},[load]);
   if(!ready)return null;
   if(!sess)return(<><h2>Profile</h2><p className="lead">Sign in to keep files and saved runs in your own account, and to manage them here.</p>
-    <div className="card" style={{maxWidth:520}}><p style={{margin:0}}>You are using Ops Desk as a guest. Your saved runs stay in this browser. Nothing is stored on a server.</p><button className="p" onClick={onSignIn}>Sign in or create an account</button></div>
+    <div className="card" style={{maxWidth:520}}><p style={{margin:0}}>You are using Ops Desk as a guest. Your saved runs stay in this browser. Nothing is stored on a server.</p><button className="p" onClick={onSignIn}>Sign in or create an account</button>
+    <div className="drow" style={{marginTop:12}}><span>Saved runs in this browser</span><Danger label="Clear guest data" what="Clear every saved run stored in this browser? This cannot be undone." onGo={async()=>{clearLocalRuns();go('ov')}}/></div></div>
     <div className="card" style={{maxWidth:520,marginTop:14}}><b>Appearance</b><div style={{marginTop:8}}><ThemeToggle/></div></div></>);
   const used=d?d.files.reduce((a,f)=>a+Number(f.size_bytes),0):0;
   const act=async(key,fn,ok)=>{setBusy(key);setMsg('');setErr('');try{const r=await fn();if(r&&r.error){setErr(r.error)}else{setMsg(ok(r))}}catch(e){setErr(e.message)}setBusy('');await load()};

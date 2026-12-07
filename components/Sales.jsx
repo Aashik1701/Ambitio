@@ -14,7 +14,7 @@ export default function Sales(){
   const sort=useSort();
   const [up,setUp]=useState(''),[text,setText]=useState(''),[rows,setRows]=useState([]),[tpl,setTpl]=useState(DEFAULT_TEMPLATE),[bad,setBad]=useState('');
   const [st,setSt]=useState({}),[channel,setChannel]=useState('wa'),[tone,setTone]=useState('friendly'),[auto,setAuto]=useState(false);
-  const [flt,setFlt]=useState('All'),[q,setQ]=useState(''),[ps,setPs]=useState(50),[pg,setPg]=useState(0),[xp,setXp]=useState(null);
+  const [flt,setFlt]=useState('All'),[q,setQ]=useState(''),[ps,setPs]=useState(50),[pg,setPg]=useState(0),[xp,setXp]=useState(null),[dups,setDups]=useState(0);
   const [runr,setRunr]=useState(null),[batch,setBatch]=useState('25'),[bq,setBq]=useState('Call today');
   const m=useMapping(text,FIELDS);
   const ai=useAi();
@@ -24,7 +24,7 @@ export default function Sales(){
   const run=(t0,mp=m.map)=>{const t=t0===text?m.text:t0;ai.clear();setBad('');
     if(!t.trim()){setBad('Paste or upload a leads CSV first.');setRows([]);return}
     if((mp.name??-1)<0){setBad('Pick the column that holds the lead name.');setRows([]);return}
-    try{const r=rankLeads(t,mp,tpl);setRows(r);if(!r.length)setBad('No rows found under the header line.')}catch{setBad('Could not read that file as a CSV.');setRows([])}};
+    try{const r=rankLeads(t,mp,tpl);setRows(r);if(!r.length)setBad('No rows found under the header line.');setDups(r.dups||0)}catch{setBad('Could not read that file as a CSV.');setRows([]);setDups(0)}};
   // --- follow-up state machine ---
   const eff=o=>st[leadKey(o)]||{status:'Pending',attempts:0};
   const isPend=o=>!DONE(eff(o).status)&&eff(o).status!=='Snoozed';
@@ -116,6 +116,7 @@ export default function Sales(){
     <SaveBtn tab="sales" disabled={!rows.length} build={()=>({payload:{text:m.text,tpl,map:m.map,st,channel,tone},title:`Ranked ${rows.length} leads`,summary:`${pendN('Call today')} call today, ${pendN('Message this week')} this week, ${pendN('Nurture')} nurture, ${doneN} done`})}/></div>
   </>}
   {!rows.length&&<div className="card scroll"><span style={{color:bad?'var(--warn)':'var(--mute)'}}>{bad||'Paste or upload your leads, check the column mapping, then Rank.'}</span></div>}
+  {dups>0&&<div className="note" role="status">Skipped {dups} exact duplicate row{dups>1?'s':''} (same lead listed twice), so no one gets two messages.</div>}
   </div></div>
   {runr&&runr.queue[runr.idx]&&<SalesRunner queue={runr.queue} idx={runr.idx} st={st} tpl={tpl} channel={channel} setChannel={setChannel} tone={tone} setTone={setTone} onClose={()=>setRunr(null)} onJump={i=>setRunr({...runr,idx:Math.max(0,Math.min(runr.queue.length-1,i))})} onAct={act}/>}
   </>);

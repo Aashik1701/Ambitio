@@ -40,7 +40,7 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute
 .idea{padding:8px 0;border-bottom:1px solid var(--line)}.idea small{color:var(--mute)}
 a{color:var(--acc)}.mode{word-break:break-all}
 
-.themebtn{all:unset;cursor:pointer;margin:14px 8px 0;font-size:12px;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 10px;display:block}
+.themebtn{all:unset;cursor:pointer;margin:14px 8px 0;font-size:12px;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 10px;display:block;min-height:40px;box-sizing:border-box}
 .themebtn:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .card table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .card table thead,.card table tbody{display:table;width:100%;min-width:520px}

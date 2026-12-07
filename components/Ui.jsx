@@ -1,7 +1,7 @@
 'use client';
 import {useState,useEffect} from 'react';
-export function useAi(){
-  const [busy,setBusy]=useState(false),[out,setOut]=useState(null);
+export function useAi(out0=null){
+  const [busy,setBusy]=useState(false),[out,setOut]=useState(out0);
   async function run(task,input){
     setBusy(true);setOut(null);
     try{const r=await fetch('/api/ai',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({task,input})});
@@ -25,9 +25,9 @@ export function Narrate({text}){
 export function readFiles(e,cb){[...e.target.files].forEach(f=>{const r=new FileReader();r.onload=()=>cb(r.result,f.name);r.readAsText(f)})}
 export const AiBox=({ai})=>ai.out?(<div className="ai" style={ai.out.ok?{}:{background:'var(--warnbg)',borderColor:'var(--warnline)'}}>{ai.out.ok?<Narrate text={ai.out.text}/>:ai.out.text}</div>):null;
 import {saveRun} from '../lib/history';
-export function SaveBtn({tab,build,disabled}){
+export function SaveBtn({tab,build,disabled,done,onSaved}){
   const [msg,setMsg]=useState('');
-  return(<><button className="g" disabled={disabled} onClick={async()=>{const r=await saveRun({tab,...build()});setMsg((r.mode==='supabase'?'Saved to your account.':'Saved in this browser (guest mode).')+(r.inputs?' Your inputs are saved too, so you can reopen it from Overview.':r.big?' Inputs were too large to store, only the summary was saved.':''))}}>Save this run</button>{msg&&<div className="note">{msg}</div>}</>);
+  return(<><button className="g" disabled={disabled||done} onClick={async()=>{const r=await saveRun({tab,...build()});setMsg((r.mode==='supabase'?'Saved to your account.':'Saved in this browser (guest mode).')+(r.inputs?' Your inputs are saved too, so you can reopen it from Overview.':r.big?' Inputs were too large to store, only the summary was saved.':''));onSaved&&onSaved()}}>{done?'Already saved':'Save this run'}</button>{msg&&<div className="note">{msg}</div>}</>);
 }
 export const AiNote=({what,auto})=>(<div className="note" style={{background:'var(--warnbg)',borderColor:'var(--warnline)'}}><b>{auto?'Automatic AI step:':'Before you click:'}</b> {auto?'when you upload a sheet, this sends':'this sends'} {what} to Groq (free tier), or to Google Gemini if Groq is busy. Groq says it does not keep inputs by default. Google may use free-tier inputs to improve its products. AI can add details that are not true, so read the result before using it. Do not include confidential or personal data. Uploaded files and table rows are never sent to AI. Everything else on this page runs in your browser.</div>);
 

@@ -11,25 +11,28 @@ import {profileSheet,profileText,bookText,explainRules,kind,num} from '../lib/pr
 import {profileBig,isPhone,browserLabel} from '../lib/bigsheet';
 import {SaveBtn,useAi,AiBox,AiNote,Kpi,Narrate} from './Ui';
 import Dashboard,{dashText} from './Dashboard';
+let FIN_KEEP=null;
 const Bars=({items})=>{const m=Math.max(1,...items.map(x=>x[1]));return(<table><tbody>{items.map(([k,v])=>(<tr key={k}><td>{k}</td><td style={{width:'42%'}}><div className="bg"><div className="bar" style={{width:`${v/m*100}%`}}/></div></td><td>{inr(v)}</td></tr>))}</tbody></table>)};
 export default function Finance(){
-  const [up,setUp]=useState(''),[text,setText]=useState(''),[s,setS]=useState(null),[bad,setBad]=useState(false),[prof,setProf]=useState(null),[prog,setProg]=useState(null),[bigInfo,setBigInfo]=useState(null),[diag,setDiag]=useState(null),[badMsg,setBadMsg]=useState('');
-  const [recent,setRecent]=useState(null),[cached,setCached]=useState({}),[cur,setCur]=useState(null),[rmsg,setRmsg]=useState(''),[rbusy,setRbusy]=useState('');
-  const ai=useAi(),aiDash=useAi(),m=useMapping(text,FIELDS);
+  const keep=FIN_KEEP||{};
+  const [up,setUp]=useState(keep.up||''),[text,setText]=useState(keep.text||''),[s,setS]=useState(keep.s||null),[bad,setBad]=useState(keep.bad||false),[prof,setProf]=useState(keep.prof||null),[prog,setProg]=useState(null),[bigInfo,setBigInfo]=useState(keep.bigInfo||null),[diag,setDiag]=useState(keep.diag||null),[badMsg,setBadMsg]=useState(keep.badMsg||''),[saved,setSaved]=useState(!!keep.saved);
+  const [recent,setRecent]=useState(null),[cached,setCached]=useState({}),[cur,setCur]=useState(keep.cur||null),[rmsg,setRmsg]=useState(''),[rbusy,setRbusy]=useState('');
+  const ai=useAi(keep.aiOut||null),aiDash=useAi(keep.aiDashOut||null),m=useMapping(text,FIELDS);
+  useEffect(()=>{FIN_KEEP={text,s,prof,bigInfo,cur,up,bad,badMsg,diag,saved,aiOut:ai.out,aiDashOut:aiDash.out}},[text,s,prof,bigInfo,cur,up,bad,badMsg,diag,saved,ai.out,aiDash.out]);
   const sess0=typeof window!=='undefined'?getSession():null;
   const loadRecent=async()=>{const se=getSession();if(!se){setRecent(null);return}try{const j=await accountApi('/api/files');if(j.mode==='supabase'){setRecent(j.files);await keepOnly(se.email,j.files.map(f=>f.id));const c={};for(const f of j.files){const v=await getSum(se.email,f.id);if(v)c[f.id]={rows:v.rows,at:v.at}}setCached(c)}else setRecent([])}catch{setRecent([])}};
   useEffect(()=>{loadRecent()},[]);
-  useEffect(()=>{const o=takeOpen('finance');if(o){setText(o.text);setS(summarise(o.text,o.map));setProf(profileSheet(o.text))}},[]);
+  useEffect(()=>{const o=takeOpen('finance');if(o){setText(o.text);setS(summarise(o.text,o.map));setProf(profileSheet(o.text));setSaved(false)}},[]);
   const [pend,setPend]=useState(0);
   useEffect(()=>{if(pend&&text.trim()){run(text,m.map,true);setPend(0)}},[pend,m.text]);
-  const aggOf=s=>`Total spend ${inr(s.tot)} across ${s.rows.length} entries in ${s.ms.length} months. Largest category is ${Math.round(s.cats[0][1]/s.tot*100)}% of spend. `+(s.ms.length>1?`Latest month is ${((s.ms.at(-1)[1]-s.ms.at(-2)[1])/(s.ms.at(-2)[1]||1)*100).toFixed(1)}% vs the month before. `:'')+`${s.outliers.length} unusually large entries, ${s.dups.length} possible duplicates, ${s.pend.length} pending worth ${inr(s.pendAmt)}.`;
+  const aggOf=s=>`Total spend ${inr(s.tot)} across ${s.rows.length} entries in ${s.ms.length} months. Largest category is ${Math.round(s.cats[0][1]/s.tot*100)}% of spend. `+(s.ms.length>1?(()=>{const ch=(s.ms.at(-1)[1]-s.ms.at(-2)[1])/(s.ms.at(-2)[1]||1)*100;return `Latest month spend is ${ch>=0?'up':'down'} ${Math.abs(ch).toFixed(1)}% by amount vs the month before (amount change, not row count). `})():'')+`${s.outliers.length} unusually large entries, ${s.dups.length} possible duplicates, ${s.pend.length} pending worth ${inr(s.pendAmt)}.`;
   const run=(t0,mp=m.map,auto=false)=>{const t=t0===text?m.text:t0;ai.clear();const p=profileSheet(t);setProf(p);
     if(!p){setS(null);setBad(true);return}
     setBad(false);let r=null;if((mp.date??-1)>=0&&(mp.amount??-1)>=0){try{r=summarise(t,mp)}catch{r=null}}
-    setS(r);if(auto)ai.run('sheet',profileText(p,r?aggOf(r):''))};
+    setS(r);setSaved(false);if(auto)ai.run('sheet',profileText(p,r?aggOf(r):''))};
   const lines=s&&[
     `You spent ${inr(s.tot)} across ${s.rows.length} entries in ${s.ms.length} months. ${s.cats[0][0]} is the largest line at ${Math.round(s.cats[0][1]/s.tot*100)}%.`,
-    s.ms.length>1&&(()=>{const l=s.ms.at(-1),p=s.ms.at(-2),ch=(l[1]-p[1])/p[1]*100;return p[1]>0?`${l[0]} was ${inr(l[1])}, ${ch>=0?'up':'down'} ${Math.abs(ch).toFixed(1)}% on ${p[0]}.`:`${l[0]} was ${inr(l[1])}.`})(),
+    s.ms.length>1&&(()=>{const l=s.ms.at(-1),p=s.ms.at(-2),ch=(l[1]-p[1])/p[1]*100;return p[1]>0?`${l[0]} spend was ${inr(l[1])}, ${ch>=0?'up':'down'} ${Math.abs(ch).toFixed(1)}% by amount on ${p[0]}.`:`${l[0]} spend was ${inr(l[1])}.`})(),
     s.outliers.length?`${s.outliers.length} entr${s.outliers.length>1?'ies look':'y looks'} unusually large for their category (e.g. ${s.outliers[0].v||s.outliers[0].c} ${inr(s.outliers[0].a)} on ${s.outliers[0].d}).`:'No unusual spikes found.',
     s.dups.length?`${s.dups.length} possible duplicate payment${s.dups.length>1?'s':''} (same date, vendor and amount).`:'No duplicates found.',
     s.skipped>0&&`${s.skipped} row${s.skipped>1?'s were':' was'} skipped because the date or amount could not be read.`,
@@ -43,7 +46,7 @@ export default function Finance(){
         try{fid=await uploadStored(f,x=>setProg({bytes:x.loaded,total:x.total,rows:0,saving:true}));saved=' Saved in your account (see Recent files above).';loadRecent()}catch(x){saved=' Not saved ('+(x.message||'error')+'), processed in your browser only.'}setProg(null)}
       else if(sess&&!skipStore&&f.size>MAX_STORE)saved=' Over the 500 MB storage limit, so it was processed in your browser only and not saved.';
       else if(!sess&&!skipStore)saved=' Processed in your browser only (sign in to keep files).';
-      fid=fid||f.storedId||null;setCur({name:f.name,size:f.size,id:fid});setS(null);setProf(null);setBad(false);setBadMsg('');setBigInfo(null);setDiag(null);ai.clear();
+      fid=fid||f.storedId||null;setCur({name:f.name,size:f.size,id:fid});setS(null);setProf(null);setBad(false);setBadMsg('');setBigInfo(null);setDiag(null);setSaved(false);ai.clear();
       if(f.size>8*1048576){const t0=Date.now();setText('');setUp(f.name+' is large ('+(f.size/1048576).toFixed(0)+' MB). Reading it in pieces in your browser.'+saved);setProg({bytes:0,total:f.size,rows:0});
         try{const r=await profileBig(f,x=>setProg(p=>({...(p||{}),...x})));setProg(null);
           if(!r.sheets.length){setDiag({file:f.name,browser:browserLabel(),phone:isPhone(),...(r.diag||{kind:'csv',bytes:f.size,rows:r.rows})});
@@ -58,7 +61,7 @@ export default function Finance(){
       try{const t=await fileText(f);setText(t);setPend(1);setUp(f.name+' loaded'+(isX?' (first sheet)':'')+'. Reading it now.'+saved)}catch(x){setUp('Could not read that file: '+(x.message||'unknown error'))}};
   useEffect(()=>{const f=takeFile();if(f)load(f,true)},[]);
   const openRecent=async(f,fresh)=>{const se=getSession();if(!se)return;setRbusy('o'+f.id);setRmsg('');
-    try{if(!fresh){const v=await getSum(se.email,f.id);if(v&&v.prof&&v.info){setCur({name:f.name,size:+f.size_bytes,id:f.id});setS(null);setBad(false);setBadMsg('');setDiag(null);setText('');ai.clear();setProf(v.prof);setBigInfo(v.info);setUp(f.name+' opened from the saved summary (no re-upload, no re-read).');ai.run('sheet',bookText(v.info.sheets));setRbusy('');return}}
+    try{if(!fresh){const v=await getSum(se.email,f.id);if(v&&v.prof&&v.info){setCur({name:f.name,size:+f.size_bytes,id:f.id});setS(null);setBad(false);setBadMsg('');setDiag(null);setText('');setSaved(false);ai.clear();setProf(v.prof);setBigInfo(v.info);setUp(f.name+' opened from the saved summary (no re-upload, no re-read).');ai.run('sheet',bookText(v.info.sheets));setRbusy('');return}}
       setUp('Opening '+f.name+' from your account...');setProg({bytes:0,total:+f.size_bytes,rows:0,saving:true});
       const file=await downloadStored(f.id,x=>setProg({bytes:x.loaded,total:x.total,rows:0,saving:true}));setProg(null);await load(file,true,f.id)}
     catch(e){setProg(null);setRmsg('Could not open it: '+(e.message||'error'))}setRbusy('')};
@@ -84,7 +87,7 @@ export default function Finance(){
     <button className="g" onClick={()=>{if(text.trim()&&!confirm("Replace your ledger with the sample?"))return;const t=sampleLedger();setText(t);run(t,{date:0,category:1,vendor:2,amount:3,status:4},true)}}>Try with a sample ledger</button>
     <button className="p" onClick={()=>run(text,m.map,true)}>Explain this sheet</button>
     <button className="g" disabled={!prof||ai.busy} onClick={()=>ai.run('sheet',bigInfo?bookText(bigInfo.sheets):profileText(prof,s?aggOf(s):''))}>{ai.busy?'Working...':'Explain again with AI'}</button>
-    <SaveBtn tab="finance" disabled={!s} build={()=>({payload:{text:m.text,map:m.map},title:`Ledger summary ${s.rows.length} entries`,summary:`${inr(s.tot)} total, ${s.outliers.length} outliers, ${s.dups.length} duplicates`})}/>
+    <SaveBtn tab="finance" disabled={!s} done={saved} onSaved={()=>setSaved(true)} build={()=>({payload:{text:m.text,map:m.map},title:`Ledger summary ${s.rows.length} entries`,summary:`${inr(s.tot)} total, ${s.outliers.length} outliers, ${s.dups.length} duplicates`})}/>
     <p className="note">The sample ledger (optional) is made up. Needs a date and an amount column; dates like 2026-11-09 or 09/11/2026 (day first) are read. Spend is treated as positive, and a statement of all negatives is flipped. The file is read in your browser. The sheet profile and the explanation are worked out here; only the numbers described in the AI note go to AI.</p></div>
   <div>{bad&&<div className="card">{badMsg||'This does not look like a table. It needs a header row and at least one row of data below it. Check the file or paste it again.'}</div>}
   {diag&&<div className="card" style={{marginTop:bad?12:0}}><b>What the reader found in {diag.file}</b>

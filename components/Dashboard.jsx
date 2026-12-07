@@ -204,9 +204,11 @@ export function dashInsights(p){
   const v=p.viz,out=[];
   if(!v)return out;
   if(v.months&&v.months.length>=3){const ms=v.months,a=ms.at(-1),b=ms.at(-2);
-    if(b.c>0)out.push(`Latest month ${a.k} has ${a.c.toLocaleString('en-IN')} rows, ${a.c>=b.c?'up':'down'} ${Math.abs((a.c-b.c)/b.c*100).toFixed(0)}% on ${b.k}.`);
-    const pk=ms.reduce((x,y)=>y.c>x.c?y:x);out.push(`Busiest month is ${pk.k} with ${pk.c.toLocaleString('en-IN')} rows.`);
-    if(a.s&&b.s)out.push(`By amount, ${a.k} totals ${inr(a.s)} vs ${inr(b.s)} in ${b.k}.`)}
+    const bits=[];
+    if(b.c>0)bits.push(`${a.c.toLocaleString('en-IN')} rows, ${a.c>=b.c?'up':'down'} ${Math.abs((a.c-b.c)/b.c*100).toFixed(0)}% by row count`);
+    if(a.s&&b.s)bits.push(`${inr(a.s)} total amount, ${a.s>=b.s?'up':'down'} ${Math.abs((a.s-b.s)/b.s*100).toFixed(1)}% by amount`);
+    if(bits.length)out.push(`Latest month ${a.k} vs ${b.k}: ${bits.join('; ')}.`);
+    const pk=ms.reduce((x,y)=>y.c>x.c?y:x);out.push(`Busiest month is ${pk.k} with ${pk.c.toLocaleString('en-IN')} rows.`)}
   if(v.weekday){const names=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];const mx=Math.max(...v.weekday),i=v.weekday.indexOf(mx),tot=v.weekday.reduce((a,b)=>a+b,0);
     if(tot>0&&mx/tot>.2)out.push(`${names[i]}s stand out: ${Math.round(mx/tot*100)}% of all rows land on a ${names[i]}.`)}
   if(v.cats)for(const c of v.cats){const t=c.top[0],sum=c.top.reduce((a,x)=>a+x.count,0);

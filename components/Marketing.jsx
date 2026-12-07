@@ -20,7 +20,7 @@ export default function Marketing(){
   const [drawer,setDrawer]=useState(null);
   const ai=useAi();
   useEffect(()=>{const o=takeOpen('marketing');if(o){setB(o.b);setG(o.g);setP(o.p);if(o.voice)setVoice(o.voice);if(o.format)setFormat(o.format);if(o.st)setSt(o.st);if(o.notes)setNotes(o.notes);if(o.draftEdits)setDraftEdits(o.draftEdits);if(o.poster)setPosterRaw(normalizePoster(o.poster));if(o.posters){const m={};for(const[k,v]of Object.entries(o.posters))m[k]=normalizePoster(v);setPosters(m)}setRows(generateIdeas(o.b,o.g))}},[]);
-  const go=(bb=b)=>{ai.clear();if(!briefOk(bb)){setErr('Fill in the three starred fields first.');setRows([]);return}setErr('');setRows(generateIdeas(bb,g));setSt({});setNotes({});setDraftEdits({});setPosters({})};
+  const go=(bb=b)=>{ai.clear();if(!briefOk(bb)){setErr('Fill in the three starred fields first.');setRows([]);return}setErr('');const rs=generateIdeas(bb,g);setRows(rs);const de={},ns={};rs.filter(r=>r.day<=3).forEach(r=>{de[r.day]=draftFor(r,bb,hooksFor(r,bb,voice)[0]);ns[r.day]='Drafted'});setSt(ns);setNotes({});setDraftEdits(de);setPosters({})};
   const setPoster=np=>{setPosterRaw(np);if(np.day)setPosters(prev=>({...prev,[np.day]:np}))};
   const statusOf=d=>st[d]||'Idea';
   const cycle=d=>{const i=STATUSES.indexOf(statusOf(d));setSt({...st,[d]:STATUSES[(i+1)%STATUSES.length]})};
@@ -33,7 +33,7 @@ export default function Marketing(){
   const weeks=useMemo(()=>{const m={};shown.forEach(r=>{(m[r.week]=m[r.week]||[]).push(r)});return Object.keys(m).sort()},[shown]);
   const cnt=s=>rows.filter(r=>statusOf(r.day)===s).length;
   const csv=()=>downloadCsv('campaign-30-day.csv',[['day','week','pillar','status','format','title_hook','draft_copy','poster_headline','poster_cta','notes'],
-    ...shown.map(r=>{const hk=hooksFor(r,b,voice)[0];return[r.day,r.week,r.pillar,statusOf(r.day),r.format,r.idea,draftEdits[r.day]||draftFor(r,b,hk),posters[r.day]?.headline||'',posters[r.day]?.cta||'',notes[r.day]||'']})]);
+    ...shown.map(r=>{const dr=draftEdits[r.day];return[r.day,r.week,r.pillar,statusOf(r.day),r.format,dr?hooksFor(r,b,voice)[0]:'',dr||'',posters[r.day]?.headline||'',posters[r.day]?.cta||'',notes[r.day]||'']})]);
   const brief=`Business: ${b.biz}\nAudience: ${b.audience}\nCustomer outcome: ${b.outcome}\nObjection: ${b.objection}\nOffer: ${b.offer}\nPlatform: ${p}\nGoal: ${g}\nVoice: ${voice}\nFormat: ${format}`;
   return(<><h2>Marketing: 30-day campaign & poster studio</h2>
   <p className="lead">Brief once, get a 30-day plan with drafts and hooks, then design real posters and export them as PNG. Nothing is posted anywhere.</p>
@@ -62,7 +62,7 @@ export default function Marketing(){
     {rows.length>0&&<>
       <div className="kpis">
         <span className="kpib static"><Kpi v={rows.length} l="days planned"/></span>
-        {STATUSES.map(s=>(<button key={s} type="button" className={'kpib'+(sf===s?' on':'')} aria-pressed={sf===s} onClick={()=>setSf(f=>f===s?'All':s)} aria-label={`${s}: ${cnt(s)}. Click to filter the list.`}><Kpi v={cnt(s)} l={s.toLowerCase()}/></button>))}
+        {STATUSES.map(s=>{const lab=s==='Drafted'?`of ${rows.length} drafted - open a day to draft`:s==='Poster Ready'?`of ${rows.length} posters ready`:s.toLowerCase();return(<button key={s} type="button" className={'kpib'+(sf===s?' on':'')} aria-pressed={sf===s} onClick={()=>setSf(f=>f===s?'All':s)} aria-label={`${lab}: ${cnt(s)}. Click to filter the list.`}><Kpi v={cnt(s)} l={lab}/></button>)})}
       </div>
       <div className="hrtools">{['All',...PILLARS].map(k=>(<button key={k} type="button" className={'g tgl'+(pill===k?' on':'')} aria-pressed={pill===k} onClick={()=>setPill(k)}>{k}</button>))}</div>
       <div className="card scroll"><AiBox ai={ai}/>
@@ -72,6 +72,7 @@ export default function Marketing(){
               <button type="button" className={'pill asbtn '+(s==='Published'?'g':s==='Idea'?'':'w')} aria-label={'Status for day '+r.day+': '+s+'. Click to change.'} onClick={()=>cycle(r.day)}>{s}</button>
               <span className="sub">{r.format}</span></div>
             <div className="mkcard-idea">{r.idea}</div>
+            {draftEdits[r.day]&&<div className="sub" style={{marginTop:2}}><b>Hook:</b> {hooksFor(r,b,voice)[0]}</div>}
             {notes[r.day]&&<div className="sub" style={{marginTop:2}}><b>Note:</b> {notes[r.day]}</div>}
             <div className="hrtools" style={{margin:'6px 0 0'}}>
               <button className="g" style={{margin:0,padding:'4px 10px'}} aria-label={'Draft post and hooks for day '+r.day} onClick={()=>setDrawer(r.day)}>Draft & Hooks</button>
@@ -79,7 +80,8 @@ export default function Marketing(){
             </div></div>)})}
           </div>))}
         {!shown.length&&<span style={{color:'var(--mute)'}}>No ideas match this filter.</span>}
-      </div></>}
+      </div>
+      <p className="note">Edit example wording before posting. The plan reuses your brief's text directly.</p></>}
       {!rows.length&&<div className="card scroll"><span style={{color:'var(--mute)'}}>Fill the brief on the left and press Generate 30-Day Plan, or use the example.</span></div>}
   </div></div>}
   {view==='studio'&&<>

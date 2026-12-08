@@ -10,7 +10,6 @@ import {SaveBtn,Kpi,useSort} from './Ui';
 import Preview from './Preview';
 import HrDrawer,{Bar} from './HrDrawer';
 const DEC=['Shortlist','Maybe','Human review','Reject for this role'];
-const MR=['Maybe','Reject for this role'];
 export default function Hr(){
   const [jd,setJd]=useState(''),[rs,setRs]=useState(''),[res,setRes]=useState([]),[st,setSt]=useState('');
   const add=(t,n)=>setRs(p=>(p?p+'\n---\n':'')+n+'\n'+t.replace(/\n-{3,}(?=\n|$)/g,'\n'));
@@ -54,13 +53,12 @@ export default function Hr(){
     const x=screen(jd,nrs,meta());setRes(x)};
   const eff=r=>(ov[r.name]&&ov[r.name].dec)||r.dec;
   const c=k=>res.filter(x=>eff(x)===k).length;
-  const mrN=res.filter(x=>MR.includes(eff(x))).length;
   const shown=useMemo(()=>{const qq=q.trim().toLowerCase();return res.filter(r=>{const d=eff(r);
       if(best&&d!=='Shortlist')return false;
-      if(flt==='Shortlist'&&d!=='Shortlist')return false;if(flt==='Human review'&&d!=='Human review')return false;if(flt==='MR'&&!MR.includes(d))return false;
+      if(flt==='Shortlist'&&d!=='Shortlist')return false;if(flt==='Human review'&&d!=='Human review')return false;if(flt==='Maybe'&&d!=='Maybe')return false;if(flt==='Reject'&&d!=='Reject for this role')return false;
       if(qq&&!(r.disp+' '+r.name+' '+r.m.join(' ')+' '+r.n.join(' ')+' '+r.text).toLowerCase().includes(qq))return false;return true})},[res,flt,best,q,ov]);
   const rows=sort.apply(shown,{n:r=>r.disp,s:r=>r.s,d:r=>eff(r)});
-  const csv=()=>downloadCsv('screening.csv',[['rank','Candidate Name','Fit Score','Decision','Override Status','Matched Skills','Missing Skills','Key Facts and Evidence','Gaps and Flags','Recruiter Notes'],...res.map((r,i)=>{const f=r.facts,o=ov[r.name]||{};
+  const csv=()=>downloadCsv('screening.csv',[['# Shortlist: '+c('Shortlist')+' \u00b7 Flagged for recruiter review (not rejected): '+c('Human review')+' \u00b7 Maybe: '+c('Maybe')+' \u00b7 Reject for this role: '+c('Reject for this role')],['rank','Candidate Name','Fit Score','Decision','Override Status','Matched Skills','Missing Skills','Key Facts and Evidence','Gaps and Flags','Recruiter Notes'],...res.map((r,i)=>{const f=r.facts,o=ov[r.name]||{};
     return[i+1,r.disp,r.s,DLAB(r.dec),o.dec?`Overridden to ${DLAB(o.dec)}`:'None',r.m.join('; '),r.mi.join('; '),[f.exp&&'Experience: '+f.exp,f.edu&&'Education: '+f.edu,f.email&&'Email: '+f.email,f.phone&&'Phone: '+f.phone,f.links.length&&'Links: '+f.links.map(l=>l.url).join(' '),...r.why.map(w=>w.head+': "'+w.quote+'"')].filter(Boolean).join(' | '),[...r.gaps,...r.reasons,...r.risks.filter(x=>!r.reasons.some(y=>y.startsWith(x.slice(0,10))))].join('; '),o.note||'']})]);
   const top=res.filter(r=>!r.noJd&&!r.lowText).slice(0,3);
   const pi=pv?rows.findIndex(r=>r.name===pv):-1,cur=pv?(res.find(r=>r.name===pv)||null):null;
@@ -75,7 +73,7 @@ export default function Hr(){
     <button className="g" onClick={()=>{if((jd||rs).trim()&&!confirm('Replace what you typed with the sample?'))return;files.current.clear();setOv({});setJd(SAMPLE_JD);setRs(SAMPLE_RESUMES);setSt('');run(SAMPLE_JD,SAMPLE_RESUMES)}}>Try with 12 sample resumes</button>
     <button className="g" disabled={!jd&&!rs&&!res.length} onClick={()=>{setJd('');setRs('');setRes([]);setSt('');setOv({});setFlt('all');setBest(false);setQ('');setOcrSt('');files.current.clear();setPv(null)}}>Clear</button>
     {res.length>0&&<button className="g" onClick={csv}>Export CSV</button>}
-    <SaveBtn tab="hr" disabled={!res.length} build={()=>({payload:{jd,rs,ov},title:`Screened ${res.length} resumes`,summary:`${c('Shortlist')} shortlist, ${c('Human review')} flagged for recruiter review, ${mrN} maybe/reject`})}/>
+    <SaveBtn tab="hr" disabled={!res.length} build={()=>({payload:{jd,rs,ov},title:`Screened ${res.length} resumes`,summary:`${c('Shortlist')} shortlist, ${c('Human review')} flagged for recruiter review, ${c('Maybe')} maybe, ${c('Reject for this role')} reject`})}/>
     <label style={{marginTop:14}}>Upload resumes (PDF, Word .docx, .txt or .md, several at once)</label><input type="file" accept=".txt,.md,.pdf,.docx" multiple onChange={upload} disabled={busy}/>{st&&<div className="note" role="status">{st}</div>}
     {scanned.length>0&&<div className="note" role="status" style={{borderColor:'var(--warnline)'}}><b>{scanned.length} scanned or low-text PDF{scanned.length>1?'s':''}:</b> {scanned.map(r=>r.name).join(', ')}. They are not scored as zero-skill, they are flagged for recruiter review. <button className="g" style={{margin:'6px 0 0'}} disabled={busy} onClick={doOcr}>Run OCR in my browser (first 6 pages each)</button><div style={{marginTop:4}}>The first run downloads the OCR reader and English language file (a few MB). The resume pages are not uploaded anywhere.</div></div>}
     {ocrSt&&<div className="note" role="status">{ocrSt}</div>}
@@ -87,7 +85,8 @@ export default function Hr(){
   <ul className="hrlist">{blocks.map((b,i)=>{const nm=b.split('\n')[0].trim(),f=files.current.get(nm);
     return <li key={i}><label className="chk" style={{flex:1,minWidth:0}}><input type="checkbox" aria-label={'Select resume '+nm} checked={sel.has(i)} onChange={e=>{const s=new Set(sel);e.target.checked?s.add(i):s.delete(i);setSel(s)}}/><span className="nm">{nm}</span>{f&&<span className="pill g">{f.kind}</span>}</label>
     <button className="g" style={{margin:0,padding:'2px 10px'}} aria-label={'Delete resume '+nm} disabled={busy} onClick={()=>delBlocks([i])}>Delete</button></li>})}</ul></div>}</div>
-  <div>{res.length>0&&<><div className="kpis"><span className="kpib static"><Kpi v={res.length} l="screened"/></span>{kb('Shortlist','best fit / shortlist',c('Shortlist'))}{kb('Human review','flagged for recruiter review (not rejected)',c('Human review'))}{kb('MR','maybe / reject',mrN)}</div>
+  <div>{res.length>0&&<><div className="kpis"><span className="kpib static"><Kpi v={res.length} l="screened"/></span>{kb('Shortlist','best fit / shortlist',c('Shortlist'))}{kb('Human review','flagged for recruiter review (not rejected)',c('Human review'))}{kb('Maybe','maybe',c('Maybe'))}{kb('Reject','reject for this role',c('Reject for this role'))}</div>
+    <div className="note" style={{margin:'0 0 10px'}}>Each resume counts once: a flagged resume counts under Flagged for recruiter review even when its score band says Maybe or Reject. The row still shows its score.</div>
     <div className="note" style={{margin:'6px 0 10px'}}>Flagged means the resume is short or unconventional, so a person should look. It is not a rejection.</div>
     {res.dups&&res.dups.length>0&&<div className="note" role="status" style={{margin:'0 0 10px',borderColor:'var(--warnline)'}}><b>{res.dups.length} duplicate{res.dups.length>1?'s':''} left out so nobody is screened twice:</b> {res.dups.map(d=>`${d.name} (${d.why}, same as ${d.of})`).join('; ')}.</div>}
     {top.length>0&&<div className="card bestfit" style={{marginBottom:12}}><b>Best fit summary</b> <span className="note" style={{border:0,padding:0}}>top {top.length} for this role, each reason with the exact words from the resume</span>

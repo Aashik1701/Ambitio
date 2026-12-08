@@ -14,7 +14,7 @@ export default function Sales(){
   const sort=useSort();
   const [up,setUp]=useState(''),[text,setText]=useState(''),[rows,setRows]=useState([]),[tpl,setTpl]=useState(DEFAULT_TEMPLATE),[bad,setBad]=useState('');
   const [st,setSt]=useState({}),[channel,setChannel]=useState('wa'),[tone,setTone]=useState('friendly'),[auto,setAuto]=useState(false);
-  const [flt,setFlt]=useState('All'),[q,setQ]=useState(''),[ps,setPs]=useState(50),[pg,setPg]=useState(0),[xp,setXp]=useState(null),[dups,setDups]=useState(0),[emailDups,setEmailDups]=useState(0);
+  const [flt,setFlt]=useState('All'),[q,setQ]=useState(''),[ps,setPs]=useState(50),[pg,setPg]=useState(0),[xp,setXp]=useState(null),[dups,setDups]=useState(0),[dupList,setDupList]=useState([]);
   const [runr,setRunr]=useState(null),[batch,setBatch]=useState('25'),[bq,setBq]=useState('Call today');
   const m=useMapping(text,FIELDS);
   const ai=useAi();
@@ -24,7 +24,7 @@ export default function Sales(){
   const run=(t0,mp=m.map)=>{const t=t0===text?m.text:t0;ai.clear();setBad('');
     if(!t.trim()){setBad('Paste or upload a leads CSV first.');setRows([]);return}
     if((mp.name??-1)<0){setBad('Pick the column that holds the lead name.');setRows([]);return}
-    try{const r=rankLeads(t,mp,tpl);setRows(r);if(!r.length)setBad('No rows found under the header line.');setDups(r.dups||0);setEmailDups(r.emailDups||0)}catch{setBad('Could not read that file as a CSV.');setRows([]);setDups(0);setEmailDups(0)}};
+    try{const r=rankLeads(t,mp,tpl);setRows(r);if(!r.length)setBad('No rows found under the header line.');setDups(r.dups||0);setDupList(r.dupList||[])}catch{setBad('Could not read that file as a CSV.');setRows([]);setDups(0);setDupList([])}};
   // --- follow-up state machine ---
   const eff=o=>st[leadKey(o)]||{status:'Pending',attempts:0};
   const isPend=o=>!DONE(eff(o).status)&&eff(o).status!=='Snoozed';
@@ -61,7 +61,7 @@ export default function Sales(){
     const n=batch==='All'?pool.length:+batch;pool=pool.slice(0,n);
     if(!pool.length){setBad('No pending leads in that bucket.');return}
     setRunr({queue:pool,idx:0})};
-  const csv=()=>{const list=shown;downloadCsv('follow-up.csv',[['rank','name','country','stage','score','score_breakdown','priority_bucket','follow_up_status','last_action_at','next_followup_date','attempt_count','draft_message','rep_note'],
+  const csv=()=>{const list=shown;downloadCsv('follow-up.csv',[['# '+dups+' duplicate row'+(dups===1?'':'s')+' skipped on import'+(dups?' ('+dupList.map(x=>x.name+' - '+x.why).join('; ')+')':'')],['rank','name','country','stage','score','score_breakdown','priority_bucket','follow_up_status','last_action_at','next_followup_date','attempt_count','draft_message','rep_note'],
     ...list.map(o=>{const s=eff(o);return[rows.indexOf(o)+1,o.name,o.country,o.stage,o.score,`Stage +${o.parts.stage}, Budget fit +${o.parts.budget}, Engagement +${o.parts.engage}, Recency +${o.parts.recency}`,o.pri,s.status,s.lastActionAt?s.lastActionAt.slice(0,10):'',nextOf(o),s.attempts||0,msgOf(o),s.note||'']})])};
   const dt=o=>o.days==null?'-':o.days===0?'today':o.days+'d ago';
   return(<><h2>Sales: lead follow-up</h2>
@@ -88,6 +88,7 @@ export default function Sales(){
   </div>
   <div>{rows.length>0&&<>
     <div className="kpis"><span className="kpib static"><Kpi v={rows.length} l="total leads"/></span>{kb('Call today','call today',pendN('Call today'))}{kb('Message this week','message this week',pendN('Message this week'))}{kb('Nurture','nurture',pendN('Nurture'))}{kb('Follow-up done','contacted / done',doneN)}{snzN>0&&kb('Snoozed','snoozed',snzN)}</div>
+    <div className="note" style={{margin:'0 0 10px'}} role="status">{dups>0?<details><summary style={{cursor:'pointer'}}>{dups} duplicate row{dups>1?'s':''} skipped</summary><ul style={{margin:'6px 0 0',paddingLeft:18}}>{dupList.map((x,i)=>(<li key={i}>{x.name} - {x.why}</li>))}</ul></details>:'0 duplicate rows skipped'}</div>
     <div className="hrtools"><input type="search" aria-label="Search leads" placeholder="Search name, country, intake or stage" value={q} onChange={e=>setQ(e.target.value)}/>
       {PILLS.map(k=>(<button key={k} type="button" className={'g tgl'+(flt===k?' on':'')} aria-pressed={flt===k} onClick={()=>setFlt(k)}>{k}</button>))}
       <span style={{flex:1}}/>
@@ -116,8 +117,6 @@ export default function Sales(){
     <SaveBtn tab="sales" disabled={!rows.length} build={()=>({payload:{text:m.text,tpl,map:m.map,st,channel,tone},title:`Ranked ${rows.length} leads`,summary:`${pendN('Call today')} call today, ${pendN('Message this week')} this week, ${pendN('Nurture')} nurture, ${doneN} done`})}/></div>
   </>}
   {!rows.length&&<div className="card scroll"><span style={{color:bad?'var(--warn)':'var(--mute)'}}>{bad||'Paste or upload your leads, check the column mapping, then Rank.'}</span></div>}
-  {dups>0&&<div className="note" role="status">Skipped {dups} exact duplicate row{dups>1?'s':''} (identical on every mapped column).</div>}
-  {emailDups>0&&<div className="note" role="status">{emailDups} row{emailDups>1?'s share':' shares'} an email address with another row. Both are kept, so check before messaging the same address twice.</div>}
   </div></div>
   {runr&&runr.queue[runr.idx]&&<SalesRunner queue={runr.queue} idx={runr.idx} st={st} tpl={tpl} channel={channel} setChannel={setChannel} tone={tone} setTone={setTone} onClose={()=>setRunr(null)} onJump={i=>setRunr({...runr,idx:Math.max(0,Math.min(runr.queue.length-1,i))})} onAct={act}/>}
   </>);
